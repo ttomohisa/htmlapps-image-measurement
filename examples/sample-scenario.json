@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "image": "assets/sample-reference.png",
+  "imageSize": {
+    "width": 1400,
+    "height": 800
+  },
+  "calibration": {
+    "points": [
+      {
+        "x": 150,
+        "y": 665
+      },
+      {
+        "x": 1150,
+        "y": 665
+      }
+    ],
+    "knownLength": 100,
+    "unit": "mm",
+    "expectedScaleMmPerPx": 0.1
+  },
+  "measurements": [
+    {
+      "type": "distance",
+      "points": [
+        {
+          "x": 320,
+          "y": 290
+        },
+        {
+          "x": 746,
+          "y": 290
+        }
+      ],
+      "expected": {
+        "value": 42.6,
+        "unit": "mm"
+      }
+    },
+    {
+      "type": "polyline",
+      "points": [
+        {
+          "x": 250,
+          "y": 560
+        },
+        {
+          "x": 350,
+          "y": 560
+        },
+        {
+          "x": 350,
+          "y": 660
+        }
+      ],
+      "expected": {
+        "value": 20,
+        "unit": "mm"
+      }
+    },
+    {
+      "type": "angle",
+      "points": [
+        {
+          "x": 980,
+          "y": 460
+        },
+        {
+          "x": 980,
+          "y": 350
+        },
+        {
+          "x": 1100,
+          "y": 350
+        }
+      ],
+      "expected": {
+        "value": 90,
+        "unit": "°"
+      }
+    },
+    {
+      "type": "circle",
+      "points": [
+        {
+          "x": 380,
+          "y": 430
+        },
+        {
+          "x": 580,
+          "y": 430
+        }
+      ],
+      "expected": {
+        "value": 20,
+        "unit": "mm",
+        "secondary": {
+          "radius": 10,
+          "circumference": 62.83185307179586,
+          "area": 314.1592653589793,
+          "areaUnit": "mm²"
+        }
+      }
+    },
+    {
+      "type": "area",
+      "points": [
+        {
+          "x": 930,
+          "y": 180
+        },
+        {
+          "x": 1130,
+          "y": 180
+        },
+        {
+          "x": 1130,
+          "y": 280
+        },
+        {
+          "x": 930,
+          "y": 280
+        }
+      ],
+      "expected": {
+        "value": 200,
+        "unit": "mm²",
+        "secondary": {
+          "perimeter": 60,
+          "perimeterUnit": "mm"
+        }
+      }
+    },
+    {
+      "type": "count",
+      "points": [
+        {
+          "x": 930,
+          "y": 520
+        },
+        {
+          "x": 980,
+          "y": 540
+        },
+        {
+          "x": 1030,
+          "y": 515
+        },
+        {
+          "x": 1080,
+          "y": 545
+        },
+        {
+          "x": 1130,
+          "y": 520
+        }
+      ],
+      "expected": {
+        "value": 5,
+        "unit": "count"
+      }
+    }
+  ]
+}

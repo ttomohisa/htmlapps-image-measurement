@@ -1,0 +1,1387 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f5f5f2">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Image Measurement</title>
+  <link rel="icon" href="__APP_ICON_DATA_URI__">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f5f2;
+      --surface: #ffffff;
+      --surface-muted: #f0f0ed;
+      --surface-hover: #e9e9e5;
+      --text: #20211f;
+      --muted: #666963;
+      --line: #dadbd6;
+      --line-strong: #bfc1ba;
+      --accent: #16624f;
+      --accent-hover: #0e503f;
+      --accent-soft: #e1f0ea;
+      --danger: #b3261e;
+      --focus: #4d8bc7;
+      --shadow-sm: 0 1px 2px rgba(25, 28, 24, .08), 0 1px 6px rgba(25, 28, 24, .04);
+      --shadow-md: 0 12px 34px rgba(25, 28, 24, .10);
+      --radius: 12px;
+      --header-height: 66px;
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--bg); scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, textarea, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--focus) 55%, transparent);
+      outline-offset: 2px;
+    }
+    .app-header {
+      position: sticky;
+      z-index: 30;
+      top: 0;
+      min-height: var(--header-height);
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(16px) saturate(1.2);
+    }
+    .header-inner {
+      width: min(1510px, 100%);
+      min-height: var(--header-height);
+      margin: 0 auto;
+      padding: 10px clamp(14px, 2.8vw, 30px);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      display: block;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      border-radius: 11px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand-mark img { width: 100%; height: 100%; display: block; }
+    .brand-copy { min-width: 0; }
+    .brand-name {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.2;
+      letter-spacing: .01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .version-badge {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 7px;
+      padding: 1px 6px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: var(--surface-muted);
+      font-size: 10px;
+      font-weight: 650;
+      vertical-align: 2px;
+    }
+    .brand-meta {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+    .button {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .button:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+    .button:active { transform: translateY(1px); }
+    .language-button {
+      min-width: 0;
+      padding: 5px 1px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .02em;
+      cursor: pointer;
+      transition: color .16s ease, opacity .16s ease;
+    }
+    .language-button:hover { color: var(--text); }
+    .language-button:active { opacity: .65; }
+    .icon-button {
+      display: inline-grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .icon-button:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+    .icon-button:active { transform: translateY(1px); }
+    .icon-button svg { width: 18px; height: 18px; display: block; }
+    .header-icon-button {
+      width: auto;
+      height: auto;
+      padding: 5px 1px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      transition: color .16s ease, opacity .16s ease;
+    }
+    .header-icon-button:hover { border-color: transparent; background: transparent; color: var(--text); }
+    .header-icon-button:active { transform: none; opacity: .65; }
+    .header-icon-button svg { width: 20px; height: 20px; }
+    .main {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 22px clamp(14px, 2.8vw, 30px) 54px;
+    }
+    .page-intro {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 0 2px 18px;
+    }
+    .page-intro h2 {
+      margin: 0;
+      font-size: clamp(21px, 3vw, 26px);
+      line-height: 1.3;
+      letter-spacing: -.025em;
+    }
+    .page-intro p { margin: 5px 0 0; max-width: 760px; color: var(--muted); font-size: 13px; }
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex: 0 0 auto;
+      margin-top: 3px;
+      padding: 7px 10px;
+      border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+      border-radius: 999px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .local-badge svg { width: 15px; height: 15px; display: block; }
+    .workspace {
+      margin: 0 0 28px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+    .workspace-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 15px; }
+    .workspace h2, .section-title { margin: 0; letter-spacing: -.02em; }
+    .workspace h2 { font-size: 19px; }
+    .workspace-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 7px; }
+    .stat { min-width: 70px; padding: 7px 10px; border-radius: 10px; background: var(--surface-muted); text-align: center; }
+    .stat-value { display: block; font-size: 15px; font-weight: 780; line-height: 1.2; }
+    .stat-label { color: var(--muted); font-size: 10px; }
+    textarea {
+      width: 100%;
+      min-height: 260px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      background: #fbfbf9;
+      color: var(--text);
+      line-height: 1.7;
+    }
+    textarea:hover { border-color: var(--line-strong); }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 12px; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .button { min-height: 40px; padding: 8px 14px; font-weight: 700; }
+    .button.primary { border-color: var(--accent); color: white; background: var(--accent); }
+    .button.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+    .button.danger { color: var(--danger); }
+    .save-status { align-self: center; color: var(--muted); font-size: 12px; }
+    .export-row { display: flex; align-items: end; gap: 10px; margin-top: 12px; }
+    .export-field { display: grid; gap: 5px; min-width: min(100%, 320px); }
+    .export-label { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .filename-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    .filename-control:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 20%, transparent); }
+    .filename-input { width: 100%; min-width: 0; min-height: 40px; padding: 8px 10px; border: 0; outline: 0; background: transparent; color: var(--text); }
+    .filename-extension { padding: 0 10px; color: var(--muted); font-size: 12px; user-select: none; }
+    .section { padding: 26px 0; }
+    .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 15px; }
+    .section-title { font-size: 20px; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 13px; }
+    .card-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .card { min-height: 150px; padding: 17px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-sm); }
+    .card-number { color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+    .card h3 { margin: 17px 0 6px; font-size: 15px; }
+    .card p { margin: 0; color: var(--muted); font-size: 12px; }
+    details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; box-shadow: var(--shadow-sm); }
+    summary { cursor: pointer; padding: 14px 16px; font-weight: 720; }
+    .build-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 16px 16px; }
+    .build-item { padding: 11px; border-radius: 10px; background: var(--surface-muted); }
+    .build-item span { display: block; color: var(--muted); font-size: 10px; }
+    .build-item strong { display: block; overflow-wrap: anywhere; font-size: 12px; }
+    footer { width: min(1180px, 100%); margin: 0 auto; padding: 0 clamp(14px, 2.8vw, 30px) 34px; color: var(--muted); font-size: 12px; }
+    /* Reusable toast / Undo component. Canonical source: components/toast.html */
+    .app-toast {
+      position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 60;
+      display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100vw - 36px));
+      padding: 10px 12px 10px 14px; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--surface); color: var(--text); box-shadow: var(--shadow-md); opacity: 0;
+      transform: translateY(12px); pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+    }
+    .app-toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .app-toast[data-tone="success"] { border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); }
+    .app-toast[data-tone="warning"] { border-color: #c58a24; }
+    .app-toast-message { min-width: 0; flex: 1 1 auto; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+    .app-toast-action { flex: 0 0 auto; min-height: 34px; padding: 5px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--accent); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .app-toast-action:hover { background: var(--surface-hover); }
+    .app-toast-action[hidden] { display: none; }
+    dialog {
+      width: min(640px, calc(100% - 28px));
+      max-height: min(760px, calc(100dvh - 28px));
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-md);
+    }
+    dialog::backdrop { background: rgba(15, 17, 14, .52); backdrop-filter: blur(4px); }
+    #helpDialog[open] {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    }
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 0 0 auto;
+      gap: 12px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .dialog-header h2 { margin: 0; font-size: 17px; }
+    .dialog-body {
+      min-height: 0;
+      flex: 1 1 auto;
+      padding: 20px 20px calc(28px + env(safe-area-inset-bottom));
+      overflow: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    .dialog-body h3 {
+      margin: 25px 0 8px;
+      padding-top: 19px;
+      border-top: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+      font-size: 14px;
+    }
+    .dialog-body h3:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+    .dialog-body p, .dialog-body li { color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .dialog-body p { margin: 8px 0 0; }
+    .dialog-body ul, .dialog-body ol { margin: 8px 0 0; padding-left: 22px; }
+    .dialog-body li + li { margin-top: 7px; }
+    .dialog-note {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--text) !important;
+    }
+
+    /* Reusable confirmation component. Canonical source: components/confirm-dialog.html */
+    .app-confirm-dialog { width: min(420px, calc(100% - 24px)); max-width: 100%; }
+    .app-confirm-dialog::backdrop { background: rgba(15, 17, 14, .48); backdrop-filter: blur(3px); }
+    .app-confirm-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 18px 13px;
+      border-bottom: 1px solid var(--line);
+    }
+    .app-confirm-title { margin: 0; font-size: 17px; letter-spacing: -.01em; }
+    .app-confirm-close {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .app-confirm-close:hover { background: var(--surface-hover); }
+    .app-confirm-close svg { width: 19px; height: 19px; }
+    .app-confirm-body { padding: 18px; }
+    .app-confirm-message {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+    .app-confirm-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .app-confirm-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 760;
+      cursor: pointer;
+    }
+    .app-confirm-button:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+    .app-confirm-button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+    .app-confirm-button.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+    .app-confirm-button.danger { border-color: var(--danger); background: var(--danger); color: #fff; }
+    .app-confirm-button:focus-visible, .app-confirm-close:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--focus) 55%, transparent);
+      outline-offset: 2px;
+    }
+
+    code { padding: 1px 5px; border-radius: 5px; background: var(--surface-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    @media (max-width: 820px) {
+      .page-intro { align-items: stretch; flex-direction: column; gap: 10px; }
+      .local-badge { align-self: flex-start; }
+      .workspace-head, .section-head { align-items: stretch; flex-direction: column; }
+      .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .build-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      :root { --header-height: 58px; }
+      .header-inner { padding-block: 8px; }
+      .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
+      .brand-name { font-size: 15px; }
+      .brand-meta { display: none; }
+      .header-actions { gap: 11px; }
+      .language-button { padding-block: 6px; }
+      .header-icon-button { padding-block: 6px; }
+      .main { padding-top: 18px; }
+      .page-intro { padding-bottom: 14px; }
+      .workspace { padding: 14px; border-radius: 14px; }
+      .stats { width: 100%; }
+      .stat { flex: 1 1 0; min-width: 0; }
+      .card-grid { grid-template-columns: 1fr; }
+      .toolbar, .button-row { width: 100%; }
+      .button-row .button { flex: 1 1 auto; }
+      .export-row, .export-field { width: 100%; }
+      .app-toast { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: none; }
+      textarea { min-height: 235px; }
+      #helpDialog {
+        width: calc(100% - 20px);
+        max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      }
+      #helpDialog .dialog-body {
+        padding: 18px 18px calc(24px + env(safe-area-inset-bottom));
+      }
+      .app-confirm-dialog {
+        width: 100%;
+        max-width: none;
+        margin: auto 0 0;
+        border-width: 1px 0 0;
+        border-radius: 22px 22px 0 0;
+      }
+      .app-confirm-dialog::backdrop { background: rgba(0, 0, 0, .42); backdrop-filter: blur(2px); }
+      .app-confirm-header { padding: 14px 18px 12px; }
+      .app-confirm-body { padding: 12px 18px calc(env(safe-area-inset-bottom) + 18px); }
+      .app-confirm-message { font-size: 14px; line-height: 1.75; }
+      .app-confirm-actions { grid-template-columns: 1fr; gap: 10px; margin-top: 16px; }
+      .app-confirm-button { min-height: 48px; font-size: 14px; }
+    }
+    @media (max-width:780px) and (max-height:680px) {
+      .im-canvas-viewport { height:clamp(225px,38dvh,300px); min-height:225px; }
+      .page-intro .lead { font-size:12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+    /* APP:CSS:BEGIN Image Measurement workspace */
+    .main { width:min(1510px,100%); padding-top:19px; }
+    .page-intro { padding-bottom:15px; }
+    .local-badge { align-self:center; }
+    .im-workspace { display:grid; grid-template-columns:138px minmax(0,1fr) 326px; gap:15px; align-items:start; }
+    .im-canvas-card, .im-panel { border:1px solid var(--line); background:var(--surface); border-radius:15px; box-shadow:var(--shadow-sm); min-width:0; }
+    .im-toolrail { display:flex; flex-direction:column; gap:7px; padding:10px; border:1px solid var(--line); background:var(--surface); border-radius:15px; box-shadow:var(--shadow-sm); position:sticky; top:76px; }
+    .im-toolrail .im-tool { width:100%; justify-content:flex-start; }
+    .im-toolrail .im-mode-divider { width:100%; height:1px; min-height:1px; margin:4px 0; background:var(--line); }
+    .im-canvas-card { overflow:hidden; }
+    .im-tool-row { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:9px; padding:12px; border-bottom:1px solid var(--line); }
+    .im-action-row { display:flex; align-items:center; flex-wrap:wrap; gap:7px; min-width:0; }
+    .im-mode-group { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+    .im-mode-divider { width:1px; align-self:stretch; min-height:38px; background:var(--line); margin:2px 1px; }
+    .im-tool { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:8px 11px; min-height:43px; border-radius:10px; border:1px solid var(--line); color:var(--text); background:white; font-weight:700; font-size:12px; cursor:pointer; }
+    .im-tool:hover:not(:disabled) { background:var(--surface-muted); }
+    .im-tool.is-active { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+    .im-tool:disabled { opacity:.42; cursor:not-allowed; }
+    .im-tool svg, .im-primary svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+    .im-file-input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+    .im-file-button { background:var(--accent); color:#fff; border-color:var(--accent); cursor:pointer; }
+    .im-file-button:hover:not(:disabled) { background:#1d705a; border-color:#1d705a; color:#fff; }
+    .im-canvas-viewport { position:relative; background:#e7ebe6; height:clamp(335px,58vh,660px); min-height:280px; overflow:hidden; isolation:isolate; }
+    .im-canvas-viewport.is-drop-target { outline:3px dashed var(--accent); outline-offset:-8px; }
+    .im-canvas { display:block; width:100%; height:100%; touch-action:none; cursor:crosshair; }
+    .im-canvas[data-mode="pan"] { cursor:grab; }
+    .im-canvas.is-grabbing { cursor:grabbing; }
+    .im-empty { position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; pointer-events:none; }
+    .im-empty-inner { max-width:400px; }
+    .im-empty-inner .im-empty-illustration { display:block; width:74px; height:74px; margin:0 auto 12px; padding:17px; color:var(--accent); border-radius:20px; background:white; }
+    .im-empty h3 { margin:0; font-size:19px; }
+    .im-empty p { margin:6px 0 12px; color:var(--muted); font-size:13px; }
+    .im-empty button { pointer-events:auto; }
+    .im-canvas-toolbar { display:flex; justify-content:space-between; gap:9px; flex-wrap:wrap; padding:9px 12px; align-items:center; background:#fff; }
+    .im-zoom-group { display:flex; gap:7px; align-items:center; }
+    .im-zoom-stepper { display:inline-flex; align-items:stretch; border-radius:10px; box-shadow:0 0 0 1px var(--line); overflow:hidden; background:#fff; }
+    .im-zoom-stepper .im-tool { min-width:42px; min-height:40px; padding:7px 9px; border:0; border-radius:0; box-shadow:inset -1px 0 0 var(--line); }
+    .im-zoom-stepper .im-tool:last-child { box-shadow:none; }
+    .im-zoom-stepper .im-tool:hover:not(:disabled) { background:var(--accent-soft); color:var(--accent); }
+    .im-zoom-stepper .im-zoom-value { min-width:70px; font-variant-numeric:tabular-nums; color:var(--text); }
+    .im-zoom-stepper .im-zoom-value:hover:not(:disabled) { color:var(--accent); }
+    .im-zoom-fit { width:42px; min-width:42px; padding:8px; }
+    .im-zoom-fit svg { width:18px; height:18px; }
+    .im-hint { min-width:0; color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+    .im-image-meta { margin:0; color:var(--muted); font-size:12px; padding:10px 13px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+    .im-panel { padding:0; display:grid; grid-template-rows:auto minmax(0,1fr); gap:0; position:sticky; top:76px; max-height:min(720px, calc(100dvh - 94px)); overflow:hidden; }
+    .im-panel-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:8px; border-bottom:1px solid var(--line); background:#fbfcfa; }
+    .im-panel-tab { min-width:0; min-height:38px; padding:7px 4px; border:1px solid transparent; border-radius:9px; background:transparent; color:var(--muted); font-size:11px; font-weight:800; cursor:pointer; }
+    .im-panel-tab:hover { background:var(--surface-muted); color:var(--text); }
+    .im-panel-tab[aria-current="page"] { border-color:rgba(22,98,79,.25); background:var(--accent-soft); color:var(--accent); }
+    .im-panel .im-mobile-page { min-height:0; padding:14px 15px 16px; overflow:auto; overscroll-behavior:contain; }
+    body.has-mobile-page-tabs .im-panel .im-mobile-page { display:none; }
+    body.has-mobile-page-tabs .im-panel .im-mobile-page.is-mobile-active { display:block; }
+    .im-panel h3 { margin:0; font-size:16px; }
+    .im-panel p { margin:0; color:var(--muted); font-size:12px; }
+    .im-divider { display:none; }
+    .im-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:9px; }
+    .im-field { display:grid; gap:5px; min-width:0; color:var(--muted); font-size:12px; font-weight:650; }
+    .im-field input, .im-field select { width:100%; min-width:0; min-height:41px; border-radius:9px; border:1px solid var(--line-strong); padding:7px 9px; color:var(--text); background:white; font-size:14px; }
+    .im-field input:disabled,.im-field select:disabled { opacity:.55; background:#f3f4f2; }
+    .im-caption { font-size:11px; color:var(--muted); line-height:1.55; }
+    .im-caption[data-tone="danger"] { color:var(--danger); }
+    .sr-only { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+    .im-keyboard-box { border:1px solid var(--line); border-radius:11px; background:#fbfcfa; overflow:hidden; }
+    .im-keyboard-box > summary { cursor:pointer; padding:9px 11px; font-size:12px; font-weight:800; color:var(--text); }
+    .im-keyboard-box[open] > summary { border-bottom:1px solid var(--line); background:var(--surface-muted); }
+    .im-keyboard-body { display:grid; gap:9px; padding:10px; }
+    .im-keyboard-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:8px; align-items:end; }
+    .im-keyboard-grid .im-tool { min-width:88px; }
+    .im-point-picker { display:flex; flex-wrap:wrap; gap:6px; }
+    .im-point-chip { min-width:44px; min-height:40px; padding:6px 9px; border:1px solid var(--line-strong); border-radius:9px; background:white; color:var(--text); font:inherit; font-size:12px; font-weight:750; cursor:pointer; }
+    .im-point-chip[aria-pressed="true"] { border-width:2px; border-color:var(--text); padding:5px 8px; background:var(--accent-soft); }
+    .im-selected-badge { display:inline-flex; align-items:center; min-height:22px; padding:2px 7px; border:1px solid currentColor; border-radius:999px; font-size:9px; font-weight:800; white-space:nowrap; }
+    .im-result-item.is-selected { border-width:2px; border-color:var(--text); padding:9px; box-shadow:0 0 0 2px rgba(22,98,79,.12); background:var(--accent-soft); }
+    .im-next-step { display:grid; gap:3px; padding:10px 11px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+    .im-next-step strong { font-size:12px; }
+    .im-next-step span { color:var(--muted); font-size:11px; line-height:1.55; }
+    .im-status { display:flex; align-items:center; gap:8px; padding:10px 11px; border-radius:10px; background:var(--surface-muted); font-size:12px; overflow-wrap:anywhere; }
+    .im-status[data-tone="success"] { color:var(--accent); background:var(--accent-soft); }
+    .im-status[data-tone="danger"] { color:var(--danger); background:#fff0ec; }
+    .im-stat { padding:11px; border:1px solid var(--line); border-radius:11px; }
+    .im-stat small { display:block; font-size:11px; color:var(--muted); }
+    .im-stat strong { display:block; font-size:24px; color:var(--accent); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .im-unit-note { font-size:11px; color:var(--muted); }
+    .im-inline-tools { display:flex; gap:8px; flex-wrap:wrap; }
+    .im-inline-tools .im-tool { flex:1 1 auto; }
+    .im-state-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .im-state-heading .im-stage { font-size:10px; padding:3px 7px; border:1px solid var(--line); background:var(--surface-muted); border-radius:10px; white-space:nowrap; }
+    .im-measure-tool-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+    .im-measure-tool-grid .im-tool { min-width:0; padding-inline:7px; }
+    .im-draft-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--muted); font-size:11px; }
+    .im-result-list { display:grid; gap:8px; max-height:330px; overflow:auto; padding-right:2px; }
+    .im-result-empty { padding:14px; border:1px dashed var(--line-strong); border-radius:11px; color:var(--muted); font-size:12px; text-align:center; }
+    .im-result-item { display:grid; grid-template-columns:auto minmax(0,1fr); gap:9px; align-items:start; padding:10px; border:1px solid var(--line); border-radius:11px; background:#fff; }
+    .im-result-id { display:inline-flex; align-items:center; justify-content:center; min-width:46px; padding:3px 7px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-size:10px; font-weight:800; font-variant-numeric:tabular-nums; }
+    .im-result-main { min-width:0; }
+    .im-result-name { display:flex; justify-content:space-between; gap:8px; font-size:12px; font-weight:750; }
+    .im-result-meta { display:flex; align-items:center; justify-content:flex-end; gap:5px; flex-wrap:wrap; }
+    .im-result-value { margin-top:2px; color:var(--accent); font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .im-result-secondary { margin-top:2px; color:var(--muted); font-size:10px; line-height:1.5; overflow-wrap:anywhere; }
+    .im-result-item { width:100%; text-align:left; color:inherit; cursor:pointer; font:inherit; }
+    .im-result-item:hover { border-color:var(--line-strong); background:var(--surface-muted); }
+    .im-result-item.is-selected { border-color:var(--accent); box-shadow:0 0 0 2px rgba(22,98,79,.12); background:var(--accent-soft); }
+    .im-history-tools { display:flex; gap:7px; align-items:center; }
+    .im-history-tools .im-tool { min-width:43px; }
+    .im-selection-editor { display:grid; gap:10px; margin-top:10px; padding:11px; border:1px solid var(--line); border-radius:12px; background:var(--surface-muted); }
+    .im-selection-editor[hidden] { display:none; }
+    .im-selection-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .im-selection-title { font-size:12px; font-weight:800; }
+    .im-selection-value { color:var(--accent); font-size:12px; font-weight:800; }
+    .im-editor-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; }
+    .im-editor-row .im-field { min-width:0; }
+    .im-checkbox { display:flex; align-items:center; gap:8px; min-height:40px; font-size:12px; font-weight:700; color:var(--text); }
+    .im-checkbox input { width:18px; height:18px; accent-color:var(--accent); }
+    .im-danger { color:var(--danger); border-color:rgba(181,54,54,.35); background:#fff; }
+    .im-danger:hover:not(:disabled) { background:#fff4f2; }
+    .im-selected-point { display:inline-flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); }
+    .im-count-pill { padding:3px 7px; border-radius:999px; background:var(--surface-muted); color:var(--muted); font-size:10px; font-weight:700; white-space:nowrap; }
+    .im-mobile-draft-actions { display:none; gap:7px; padding:8px 10px; border-top:1px solid var(--line); background:#fff; }
+    .im-mobile-draft-actions .im-tool { min-height:44px; }
+    .im-mobile-only { display:none; }
+    .im-save-status { display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border-radius:999px; background:var(--surface-muted); color:var(--muted); font-size:10px; font-weight:750; white-space:nowrap; }
+    .im-save-status.is-dirty { background:#fff4d8; color:#755600; }
+    .im-save-status.is-saved { background:var(--accent-soft); color:var(--accent); }
+    .im-save-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .im-save-grid .im-field { min-width:0; }
+    .im-save-preview { display:grid; gap:7px; padding:9px; border:1px solid var(--line); border-radius:11px; background:#f8faf8; }
+    .im-save-preview-frame { display:grid; place-items:center; min-height:128px; max-height:230px; overflow:hidden; border:1px solid var(--line); border-radius:8px; background:repeating-conic-gradient(#eef0ec 0 25%,#fff 0 50%) 50% / 18px 18px; }
+    .im-save-preview canvas { display:block; max-width:100%; max-height:218px; width:auto; height:auto; }
+    .im-save-actions { display:grid; gap:7px; }
+    .im-save-actions .im-tool { width:100%; justify-content:flex-start; }
+    .im-save-section-title { margin:2px 0 -2px; font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.035em; }
+    .im-unsaved-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:18px; }
+    .im-unsaved-actions .primary { grid-column:1 / -1; }
+    .im-project-open-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; }
+    @media (max-width:600px) {
+      .im-save-grid { grid-template-columns:1fr; }
+      .im-keyboard-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+      .im-keyboard-grid .im-tool { grid-column:1 / -1; width:100%; }
+      .im-save-preview-frame { min-height:110px; }
+    }
+    .im-mobile-nav { display:none; }
+    [hidden] { display:none !important; }
+    @media (max-width:1180px) { .im-workspace { grid-template-columns:minmax(0,1fr) 300px; } .im-toolrail { grid-column:1 / -1; position:static; flex-direction:row; flex-wrap:wrap; padding:8px; } .im-toolrail .im-tool { width:auto; } .im-toolrail .im-mode-divider { width:1px; height:34px; margin:4px 2px; } .im-tool-row { align-items:flex-start; } }
+    @media (max-width:1040px) { .im-workspace { grid-template-columns:minmax(0,1fr) 290px; } .im-toolrail .im-tool span { display:none; } .im-toolrail .im-tool { width:43px; padding:8px; justify-content:center; } }
+    @media (max-width:780px) { .im-workspace { grid-template-columns:minmax(0,1fr); } .im-panel { position:static; max-height:none; } .im-toolrail { grid-column:auto; overflow-x:auto; flex-wrap:nowrap; } .im-toolrail .im-tool span { display:inline; } .im-toolrail .im-tool { width:auto; flex:0 0 auto; } .im-canvas-viewport { height:clamp(300px,48vh,540px); } }
+    @media (max-width:600px) {
+      .main { padding:13px 12px calc(102px + env(safe-area-inset-bottom)); }
+      .header-inner { padding-inline:12px; }
+      .page-intro { flex-wrap:wrap; gap:9px; }
+      .page-intro h2 { font-size:20px; }
+      .page-intro p { font-size:12px; }
+      .local-badge { margin:0; padding:5px 8px; }
+      .im-workspace { display:block; }
+      .im-canvas-card { border-radius:12px; }
+      .im-tool-row { padding:8px; }
+      .im-tool { min-height:44px; padding:8px 9px; font-size:12px; }
+      .im-tool-row .im-action-row { width:100%; }
+      .im-mode-group { width:100%; overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; padding-bottom:1px; }
+      .im-mode-group::-webkit-scrollbar { display:none; }
+      .im-mode-group .im-tool { flex:0 0 auto; }
+      .im-mode-divider { flex:0 0 1px; }
+      .im-canvas-viewport { height:clamp(260px,42dvh,400px); min-height:250px; }
+      .im-canvas-toolbar { padding:8px; }
+      .im-tool { min-height:44px; }
+      .im-mobile-draft-actions { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr); }
+      .im-mobile-only { display:block; }
+      .im-measure-tool-grid .im-tool { min-height:46px; }
+      .im-field input, .im-field select { min-height:44px; }
+      .im-result-item { min-height:52px; }
+      .im-image-meta { padding:8px; }
+      .im-panel { border-radius:12px; margin-top:10px; display:block; overflow:visible; }
+      .im-panel-tabs { display:none; }
+      .im-panel .im-mobile-page { padding:14px 12px 16px; overflow:visible; }
+      .im-measure-tool-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      body.has-mobile-page-tabs .im-mobile-page { display:none; }
+      body.has-mobile-page-tabs .im-mobile-page.is-mobile-active { display:block; }
+      .im-mobile-nav { display:grid; position:fixed; bottom:0; left:0; right:0; z-index:60; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; padding:6px 10px calc(6px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:rgba(255,255,255,.96); box-shadow:0 -8px 24px rgba(20,22,20,.08); backdrop-filter:blur(14px); }
+      .im-mobile-nav button { display:grid; place-items:center; align-content:center; gap:1px; min-height:54px; border:0; border-radius:10px; background:transparent; color:var(--muted); font-size:10px; font-weight:700; cursor:pointer; }
+      .im-mobile-nav button[aria-current="page"] { color:var(--accent); background:var(--accent-soft); }
+      .im-mobile-nav svg { height:20px; width:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+      .im-canvas-viewport { touch-action:none; }
+      .app-toast { bottom:calc(78px + env(safe-area-inset-bottom)); }
+    }
+    @media (max-width:600px) { .im-divider { display:none; } }
+    /* APP:CSS:END */
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img id="appBrandIcon" src="__APP_ICON_DATA_URI__" alt="">
+        </div>
+        <div class="brand-copy">
+          <p class="brand-name"><span id="brandName">画像寸法計測</span><span class="version-badge" id="versionBadge">v1.0.0</span></p>
+          <p class="brand-meta" data-i18n="brandMeta">画像を校正して、長さ・角度・面積を測定</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="language-button" id="languageButton" type="button" aria-label="Switch language">EN</button>
+        <button class="icon-button header-icon-button" id="helpButton" type="button" data-i18n-title="helpTitle" data-i18n-aria-label="helpTitle" title="使い方と注意事項" aria-label="使い方と注意事項">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.35 2.35 0 1 1 3.72 1.9c-.92.67-1.52 1.12-1.52 2.1"/><path d="M12 17h.01"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="page-intro" aria-labelledby="heroTitle">
+      <div>
+        <h2 id="heroTitle" data-i18n="introTitle">画像の長さを測定する</h2>
+        <p data-i18n="lead">写真内の基準となる長さを指定すると、距離を計算できます。</p>
+      </div>
+      <div class="local-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.8 8 7 10 4.2-2 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-5"/></svg>
+        <span data-i18n="localBadge">完全ローカル処理</span>
+      </div>
+    </section>
+
+    <!-- APP:BEGIN Image Measurement v1.0.0 workspace. -->
+    <section class="im-workspace" aria-label="Image Measurement workspace">
+            <nav class="im-toolrail im-mode-group" aria-label="Measurement tools" data-i18n-aria-label="measurementTools">
+              <button type="button" class="im-tool is-active" id="modePan" data-mode="pan" aria-pressed="true" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg><span data-i18n="pan">移動</span></button>
+              <button type="button" class="im-tool" id="modeCalibration" data-mode="calibration" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 19 3l2 2L5 21 3 19ZM6 13l3 3M10 9l3 3M14 5l3 3"/></svg><span data-i18n="calibration">校正</span></button>
+              <span class="im-mode-divider" aria-hidden="true"></span>
+              <button type="button" class="im-tool" id="modeDistance" data-mode="distance" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 18 16-12M4 14v8m16-20v8M2 18h4m12-12h4"/></svg><span data-i18n="distance">距離</span></button>
+              <button type="button" class="im-tool" id="modePolyline" data-mode="polyline" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 8 9l5 5 8-10"/><circle cx="3" cy="18" r="1.5"/><circle cx="8" cy="9" r="1.5"/><circle cx="13" cy="14" r="1.5"/><circle cx="21" cy="4" r="1.5"/></svg><span data-i18n="polyline">折れ線</span></button>
+              <button type="button" class="im-tool" id="modeAngle" data-mode="angle" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h6L19 5"/><path d="M10 18a6 6 0 0 1 3-5"/></svg><span data-i18n="angle">角度</span></button>
+              <button type="button" class="im-tool" id="modeCircle" data-mode="circle" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16"/></svg><span data-i18n="circle">円</span></button>
+              <button type="button" class="im-tool" id="modeArea" data-mode="area" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 18 3-12 10-2 4 10-7 7Z"/></svg><span data-i18n="area">面積</span></button>
+              <button type="button" class="im-tool" id="modeCount" data-mode="count" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2"/><circle cx="16" cy="5" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="20" cy="16" r="2"/><circle cx="4" cy="18" r="2"/></svg><span data-i18n="count">個数</span></button>
+            </nav>
+      <div class="im-canvas-card" id="imageWorkspace">
+        <div class="im-tool-row">
+          <div class="im-action-row">
+            <button type="button" id="chooseImageButton" class="im-tool im-file-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><span data-i18n="chooseImage">画像を追加</span>
+            </button>
+            <input class="im-file-input" type="file" id="imageFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" aria-label="Choose an image" data-i18n-aria-label="chooseImage">
+            <button type="button" id="openProjectButton" class="im-tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/><path d="M8 13h8M12 9v8"/></svg><span data-i18n="openProject">プロジェクトを開く</span></button>
+            <input class="im-file-input" type="file" id="projectFile" accept="application/zip,.zip" aria-label="Open project ZIP" data-i18n-aria-label="openProject">
+
+            <div class="im-history-tools" aria-label="Edit history" data-i18n-aria-label="historyTools">
+              <button type="button" class="im-tool" id="undoAction" disabled data-i18n-title="undoAction" data-i18n-aria-label="undoAction" title="元に戻す" aria-label="元に戻す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5"/><path d="M5 12h8a6 6 0 0 1 6 6"/></svg><span data-i18n="undoAction">元に戻す</span></button>
+              <button type="button" class="im-tool" id="redoAction" disabled data-i18n-title="redoAction" data-i18n-aria-label="redoAction" title="やり直す" aria-label="やり直す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5"/><path d="M19 12h-8a6 6 0 0 0-6 6"/></svg><span data-i18n="redoAction">やり直す</span></button>
+            </div>
+          </div>
+          <span class="im-hint" id="modeHint" aria-live="polite" data-i18n="noImageHint">画像を選択してください</span>
+        </div>
+        <div class="im-canvas-viewport" id="dropZone">
+          <canvas id="measurementCanvas" class="im-canvas" data-mode="pan" tabindex="0" aria-label="Image workspace" data-i18n-aria-label="canvasLabel" aria-describedby="modeHint"></canvas>
+          <div class="im-empty" id="emptyPrompt">
+            <div class="im-empty-inner">
+              <svg class="im-empty-illustration" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/></svg>
+              <h3 data-i18n="dropHeading">画像を追加して始める</h3>
+              <p data-i18n="dropText">PNG / JPEG / WebP。ドラッグ＆ドロップ、貼り付けにも対応しています。</p>
+              <button class="button primary" id="emptyChooseButton" type="button" data-i18n="chooseImage">画像を追加</button>
+            </div>
+          </div>
+        </div>
+        <div class="im-mobile-draft-actions" id="mobileDraftActions" hidden>
+          <button type="button" class="im-tool" id="mobileUndoDraftPoint" disabled data-i18n="undoPoint">1点戻す</button>
+          <button type="button" class="im-tool im-file-button" id="mobileFinishMeasurement" disabled data-i18n="finishMeasurement">測定を完了</button>
+          <button type="button" class="im-tool" id="mobileCancelMeasurement" disabled data-i18n="cancelMeasurement">キャンセル</button>
+        </div>
+        <div class="im-canvas-toolbar">
+          <div class="im-zoom-group" aria-label="Image zoom">
+            <div class="im-zoom-stepper">
+              <button type="button" class="im-tool" id="zoomOut" disabled data-i18n-aria-label="zoomOut" aria-label="縮小">−</button>
+              <button type="button" class="im-tool im-zoom-value" id="zoomActual" disabled data-i18n-title="actual" data-i18n-aria-label="actual" title="100%に戻す" aria-label="100%に戻す"><span id="zoomValue">—</span></button>
+              <button type="button" class="im-tool" id="zoomIn" disabled data-i18n-aria-label="zoomIn" aria-label="拡大">＋</button>
+            </div>
+            <button type="button" class="im-tool im-zoom-fit" id="zoomFit" disabled data-i18n-title="fit" data-i18n-aria-label="fit" title="全体表示" aria-label="全体表示"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M4 15v4a1 1 0 0 0 1 1h4"/></svg></button>
+          </div>
+          <span id="imageStatus" class="im-hint" role="status" aria-live="polite" data-i18n="notLoaded">まだ画像がありません</span>
+        </div>
+        <p class="im-image-meta" id="imageMeta" aria-live="polite" data-i18n="imageMetaEmpty">画像情報は読み込み後に表示されます。</p>
+      </div>
+
+      <aside class="im-panel" aria-label="Measurement controls">
+        <nav class="im-panel-tabs" aria-label="Workspace panel" data-i18n-aria-label="panelNav">
+          <button type="button" class="im-panel-tab" data-mobile-page-target="imagePage" aria-current="page" data-i18n="imageSection">画像</button>
+          <button type="button" class="im-panel-tab" data-mobile-page-target="calibrationPage" data-i18n="calibration">校正</button>
+          <button type="button" class="im-panel-tab" data-mobile-page-target="measurementPage" data-i18n="measurementSection">測定</button>
+          <button type="button" class="im-panel-tab" data-mobile-page-target="resultsPage" data-i18n="resultsSection">結果</button>
+          <button type="button" class="im-panel-tab" data-mobile-page-target="savePage" data-i18n="saveSection">保存</button>
+        </nav>
+        <section id="imagePage" class="im-mobile-page is-mobile-active">
+          <div class="im-state-heading"><h3 data-i18n="imageSection">画像</h3><span class="im-stage">01</span></div>
+          <p data-i18n="imageSectionDesc">画像を選択後、縮尺を設定するか、px単位のまま測れます。</p>
+          <div class="im-status" id="loadStatus" role="status" aria-live="polite" data-i18n="waitingImage">画像の読み込み待ち</div>
+          <div class="im-next-step" id="nextStepCard"><strong data-i18n="nextStepTitle">次にすること</strong><span id="nextStepText" data-i18n="nextStepEmpty">まず画像を追加してください。</span></div>
+        </section>
+        <div class="im-divider"></div>
+        <section id="calibrationPage" class="im-mobile-page">
+          <div class="im-state-heading"><h3 data-i18n="calibrationSection">縮尺を設定</h3><span class="im-stage">02</span></div>
+          <p data-i18n="calibrationDesc">「校正」を選び、画像上の既知の長さの両端を指定します。下の座標欄からも入力できます。</p>
+          <div class="im-fields">
+            <label class="im-field">A: X (px)<input id="calAX" type="number" step="any" inputmode="decimal" disabled></label>
+            <label class="im-field">A: Y (px)<input id="calAY" type="number" step="any" inputmode="decimal" disabled></label>
+            <label class="im-field">B: X (px)<input id="calBX" type="number" step="any" inputmode="decimal" disabled></label>
+            <label class="im-field">B: Y (px)<input id="calBY" type="number" step="any" inputmode="decimal" disabled></label>
+          </div>
+          <div class="im-fields">
+            <label class="im-field" for="knownLength"><span data-i18n="knownLength">基準の長さ</span><input id="knownLength" type="number" step="any" min="0" inputmode="decimal" value="100" disabled></label>
+            <label class="im-field" for="calibrationUnit"><span data-i18n="unit">単位</span><select id="calibrationUnit" disabled><option value="um">µm</option><option value="mm" selected>mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">in</option></select></label>
+          </div>
+          <span class="im-caption" id="calibrationError" role="alert" aria-live="assertive"></span>
+          <div class="im-inline-tools"><button class="im-tool im-file-button" id="applyCalibration" type="button" disabled data-i18n="applyCalibration">縮尺を適用</button><button class="im-tool" id="removeCalibration" type="button" disabled data-i18n="removeCalibration">未校正に戻す</button></div>
+          <label class="im-field" for="displayUnit"><span data-i18n="displayUnit">結果の表示単位</span><select id="displayUnit" disabled><option value="um">µm</option><option value="mm" selected>mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">in</option></select></label>
+          <div class="im-stat" aria-live="polite"><small data-i18n="currentScale">現在の縮尺</small><strong id="scaleDisplay">未校正</strong><span class="im-unit-note" id="scaleDetail" data-i18n="uncalibratedHint">px単位で測定できます</span></div>
+          <p class="im-caption" data-i18n="calibrationCaution">基準と対象が同一平面になるよう撮影してください。遠近やレンズの歪みは補正しません。</p>
+        </section>
+        <div class="im-divider"></div>
+        <section id="measurementPage" class="im-mobile-page">
+          <div class="im-state-heading"><h3 data-i18n="measurementSection">測定</h3><span class="im-stage">03</span></div>
+          <p data-i18n="measurementDesc">測定方法を選び、画像上へ点を置きます。確定前なら点を戻したりキャンセルできます。</p>
+          <div class="im-measure-tool-grid">
+            <button type="button" class="im-tool" data-measure-select="distance" disabled data-i18n="distance">距離</button>
+            <button type="button" class="im-tool" data-measure-select="polyline" disabled data-i18n="polyline">折れ線</button>
+            <button type="button" class="im-tool" data-measure-select="angle" disabled data-i18n="angle">角度</button>
+            <button type="button" class="im-tool" data-measure-select="circle" disabled data-i18n="circle">円</button>
+            <button type="button" class="im-tool" data-measure-select="area" disabled data-i18n="area">面積</button>
+            <button type="button" class="im-tool" data-measure-select="count" disabled data-i18n="count">個数</button>
+          </div>
+          <details class="im-keyboard-box" id="keyboardPointDetails">
+            <summary data-i18n="keyboardPointTitle">座標で点を追加</summary>
+            <div class="im-keyboard-body">
+              <p class="im-caption" data-i18n="keyboardPointHelp">Canvasを使わず、元画像のpx座標を入力して点を追加できます。</p>
+              <div class="im-keyboard-grid">
+                <label class="im-field" for="draftPointX"><span data-i18n="pointX">X座標 (px)</span><input id="draftPointX" type="number" step="any" min="0" inputmode="decimal" disabled></label>
+                <label class="im-field" for="draftPointY"><span data-i18n="pointY">Y座標 (px)</span><input id="draftPointY" type="number" step="any" min="0" inputmode="decimal" disabled></label>
+                <button type="button" class="im-tool" id="addDraftPointButton" disabled data-i18n="addPoint">点を追加</button>
+              </div>
+              <span class="im-caption" id="keyboardPointError" role="alert" aria-live="assertive"></span>
+            </div>
+          </details>
+          <div class="im-draft-meta"><span id="draftToolName">—</span><span id="draftPointCount">0</span></div>
+          <div class="im-stat" aria-live="polite"><small data-i18n="draftResult">作成中の結果</small><strong id="draftValue">—</strong><span class="im-unit-note" id="draftSecondary" data-i18n="draftEmpty">画像上に点を追加してください</span></div>
+          <span class="im-caption" id="measurementError" role="alert" aria-live="assertive"></span>
+          <div class="im-inline-tools">
+            <button type="button" class="im-tool" id="undoDraftPoint" disabled data-i18n="undoPoint">1点戻す</button>
+            <button type="button" class="im-tool im-file-button" id="finishMeasurement" disabled data-i18n="finishMeasurement">測定を完了</button>
+            <button type="button" class="im-tool" id="cancelMeasurement" disabled data-i18n="cancelMeasurement">キャンセル</button>
+          </div>
+          <p class="im-caption" data-i18n="measurementKeyboard">Enterで完了、Escでキャンセルできます。表示桁数は測定精度を示しません。</p>
+          <p class="im-caption im-mobile-only" data-i18n="mobileGestureHint">スマホ：1本指タップで点を追加。ハンドルをドラッグすると拡大鏡を表示します。2本指はパン / ピンチズームです。</p>
+        </section>
+        <div class="im-divider"></div>
+        <section id="resultsPage" class="im-mobile-page">
+          <div class="im-state-heading"><h3 data-i18n="resultsSection">測定結果</h3><span class="im-count-pill" id="resultCount">0</span></div>
+          <p data-i18n="resultsDesc">図形または一覧を選ぶと、名称・注記・測定点を編集できます。</p>
+          <div class="im-result-list" id="measurementList" aria-live="polite"></div>
+          <div class="im-selection-editor" id="selectionEditor" hidden>
+            <div class="im-selection-heading"><span class="im-selection-title" id="selectedMeasurementTitle">—</span><span class="im-selection-value" id="selectedMeasurementValue">—</span></div>
+            <label class="im-field" for="measurementName"><span data-i18n="measurementName">測定名</span><input id="measurementName" type="text" maxlength="120" autocomplete="off"></label>
+            <label class="im-checkbox"><input id="annotationVisible" type="checkbox" checked><span data-i18n="showAnnotation">画像上に注記を表示</span></label>
+            <div class="im-selected-point" id="selectedPointStatus" hidden></div>
+            <details class="im-keyboard-box" id="selectedPointDetails">
+              <summary data-i18n="editPointKeyboardTitle">測定点を数値で調整</summary>
+              <div class="im-keyboard-body">
+                <div class="im-point-picker" id="selectedPointPicker" role="group" data-i18n-aria-label="pointPickerLabel" aria-label="測定点を選択"></div>
+                <div class="im-keyboard-grid">
+                  <label class="im-field" for="selectedPointX"><span data-i18n="pointX">X座標 (px)</span><input id="selectedPointX" type="number" step="any" min="0" inputmode="decimal" disabled></label>
+                  <label class="im-field" for="selectedPointY"><span data-i18n="pointY">Y座標 (px)</span><input id="selectedPointY" type="number" step="any" min="0" inputmode="decimal" disabled></label>
+                  <button type="button" class="im-tool" id="applySelectedPoint" disabled data-i18n="applyPoint">位置を適用</button>
+                </div>
+                <span class="im-caption" id="selectedPointError" role="alert" aria-live="assertive"></span>
+              </div>
+            </details>
+            <div class="im-inline-tools">
+              <button type="button" class="im-tool" id="deletePointButton" hidden data-i18n="deletePoint">選択した点を削除</button>
+              <button type="button" class="im-tool im-danger" id="deleteMeasurementButton" data-i18n="deleteMeasurement">測定を削除</button>
+              <button type="button" class="im-tool im-danger" id="clearMeasurementsButton" data-i18n="clearMeasurements">すべて消去</button>
+            </div>
+            <p class="im-caption" data-i18n="editHint">選択した図形の白い点をドラッグして位置を調整できます。注記ラベル自体もドラッグできます。</p>
+          </div>
+        </section>
+        <div class="im-divider"></div>
+        <section id="savePage" class="im-mobile-page">
+          <div class="im-state-heading"><h3 data-i18n="saveSection">保存</h3><span class="im-save-status" id="saveStatus">—</span></div>
+          <p data-i18n="saveDesc">注記付き画像、測定一覧、再編集用プロジェクトを端末へ保存します。</p>
+          <label class="im-field" for="outputFilename"><span data-i18n="baseFilename">ファイル名</span><input id="outputFilename" type="text" maxlength="160" autocomplete="off" value="image-measurement"></label>
+          <p class="im-save-section-title" data-i18n="pngSettings">注記付きPNG</p>
+          <div class="im-save-grid">
+            <label class="im-field" for="outputResolution"><span data-i18n="resolution">解像度</span><select id="outputResolution"><option value="1" data-i18n="resolutionOriginal">元画像</option><option value="0.5">50%</option><option value="0.25">25%</option></select></label>
+            <label class="im-field" for="outputColor"><span data-i18n="annotationColor">注記色</span><select id="outputColor"><option value="#16624F" data-i18n="brandGreen">Browser Kitty グリーン</option><option value="#111111" data-i18n="black">黒</option><option value="#ffffff" data-i18n="white">白</option></select></label>
+            <label class="im-field" for="outputWeight"><span data-i18n="lineWeight">線の太さ</span><select id="outputWeight"><option value="1" data-i18n="standard">標準</option><option value="1.5" data-i18n="thick">太め</option><option value="2" data-i18n="extraThick">太い</option></select></label>
+            <label class="im-field" for="outputFont"><span data-i18n="textSize">文字サイズ</span><select id="outputFont"><option value="0.85" data-i18n="small">小</option><option value="1" selected data-i18n="standard">標準</option><option value="1.25" data-i18n="large">大</option></select></label>
+          </div>
+          <label class="im-checkbox"><input id="outputCalibration" type="checkbox" checked><span data-i18n="includeCalibration">校正線を含める</span></label>
+          <div class="im-save-grid">
+            <label class="im-checkbox"><input id="outputShowId" type="checkbox" checked><span data-i18n="includeId">測定ID</span></label>
+            <label class="im-checkbox"><input id="outputShowName" type="checkbox" checked><span data-i18n="includeName">測定名</span></label>
+            <label class="im-checkbox"><input id="outputShowValue" type="checkbox" checked><span data-i18n="includeValue">測定値</span></label>
+            <label class="im-checkbox"><input id="outputWhiteBackground" type="checkbox"><span data-i18n="whiteBackground">透明部分を白背景にする</span></label>
+          </div>
+          <div class="im-save-preview">
+            <div class="im-save-preview-frame"><canvas id="exportPreviewCanvas" aria-label="Export preview" data-i18n-aria-label="exportPreview"></canvas></div>
+            <span class="im-caption" id="exportPreviewMeta" data-i18n="previewHint">保存される注記をプレビューします。操作ハンドルや拡大鏡は含まれません。</span>
+          </div>
+          <div class="im-save-actions">
+            <button type="button" class="im-tool im-file-button" id="savePngButton" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 17v4h16v-4"/></svg><span data-i18n="savePng">注記付きPNGを保存</span></button>
+            <button type="button" class="im-tool" id="saveCsvButton" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h8"/></svg><span data-i18n="saveCsv">測定結果CSVを保存</span></button>
+            <button type="button" class="im-tool" id="saveProjectButton" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l2 2v16H5zM8 3v6h8V3M8 17h8"/></svg><span data-i18n="saveProject">再編集用プロジェクトZIPを保存</span></button>
+          </div>
+          <div class="im-project-open-row">
+            <p class="im-caption" data-i18n="projectHint">ZIPには元画像と測定データを含みます。後日このアプリで再編集できます。</p>
+            <button type="button" class="im-tool" id="openProjectSaveButton" data-i18n="openProject">プロジェクトを開く</button>
+          </div>
+          <span class="im-caption" id="saveError" role="alert" aria-live="assertive"></span>
+        </section>
+      </aside>
+    </section>
+    <nav class="im-mobile-nav" id="appMobileBottomBar" aria-label="Mobile workflow navigation" data-i18n-aria-label="mobileNav">
+      <button type="button" data-mobile-page-target="imagePage" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg><span data-i18n="imageSection">画像</span></button>
+      <button type="button" data-mobile-page-target="measurementPage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 18 16-12M4 14v8m16-20v8M2 18h4m12-12h4"/></svg><span data-i18n="measurementSection">測定</span></button>
+      <button type="button" data-mobile-page-target="resultsPage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg><span data-i18n="resultsSection">結果</span></button>
+      <button type="button" data-mobile-page-target="savePage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l2 2v16H5zM8 3v6h8V3M8 17h8"/></svg><span data-i18n="saveSection">保存</span></button>
+    </nav>
+    <!-- APP:END -->
+
+    <section class="shell section">
+      <details>
+        <summary data-i18n="buildInfo">Build information</summary>
+        <div class="build-grid">
+          <div class="build-item"><span data-i18n="appVersion">App version</span><strong id="buildVersion">—</strong></div>
+          <div class="build-item"><span data-i18n="builtAt">Built at</span><strong id="builtAt">—</strong></div>
+          <div class="build-item"><span data-i18n="dependencies">Embedded dependencies</span><strong id="dependencyCount">0</strong></div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer><span id="footerName">Image Measurement</span> · MIT License · <span data-i18n="footer">Generated as one self-contained HTML file</span></footer>
+  <div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true" data-tone="default">
+    <span class="app-toast-message" id="appToastMessage"></span>
+    <button class="app-toast-action" id="appToastAction" type="button" hidden></button>
+  </div>
+  <div class="sr-only" id="a11yStatus" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Reusable confirmation component. Keep in sync with components/confirm-dialog.html. -->
+  <dialog class="app-confirm-dialog" id="appConfirmDialog" aria-labelledby="appConfirmTitle" aria-describedby="appConfirmMessage">
+    <div class="app-confirm-header">
+      <h2 class="app-confirm-title" id="appConfirmTitle">確認</h2>
+      <button class="app-confirm-close" id="appConfirmClose" type="button" data-i18n-aria-label="close" aria-label="閉じる">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="app-confirm-body">
+      <p class="app-confirm-message" id="appConfirmMessage"></p>
+      <div class="app-confirm-actions">
+        <button class="app-confirm-button" id="appConfirmCancel" type="button">キャンセル</button>
+        <button class="app-confirm-button primary" id="appConfirmOk" type="button">実行する</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <div class="dialog-header">
+      <h2 id="helpTitle" data-i18n="helpTitle">使い方と注意事項</h2>
+      <button class="icon-button" id="closeHelpButton" type="button" data-i18n-title="close" data-i18n-aria-label="close" title="閉じる" aria-label="閉じる">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <!-- APP:HELP:BEGIN -->
+      <h3 data-i18n="helpBasicsTitle">基本操作</h3>
+      <ol>
+        <li data-i18n="helpStep1">PNG / JPEG / WebP画像を読み込みます。画像のドロップやクリップボード貼り付けもできます。</li>
+        <li data-i18n="helpStep2">必要なら「校正」で既知の長さの両端を指定し、長さと単位を入力して縮尺を設定します。校正なしでもpx / px²で測定できます。校正後は結果の表示単位だけを変更できます。</li>
+        <li data-i18n="helpStep3">距離・折れ線・角度・円・面積・個数から選び、画像上へ点を置きます。プレビューを確認して「測定を完了」で確定します。</li>
+      </ol>
+      <h3 data-i18n="helpMeasurementsTitle">測定方法</h3>
+      <p data-i18n="helpMeasurements">距離と円は2点、角度はA→頂点B→Cの3点を指定します。折れ線は2点以上、面積は3点以上、個数は数えたい対象を順に指定してから完了します。作成中は1点戻す・キャンセルが使えます。</p>
+      <h3 data-i18n="helpControlsTitle">画面操作</h3>
+      <p data-i18n="helpControls">移動モードはドラッグで画像を移動します。＋/−で拡大縮小し、全体表示で初期位置に戻ります。校正点は確定後もドラッグして調整できます。測定作成中は点をドラッグして位置を調整できます。Enterで完了、Escでキャンセルできます。</p>
+      <h3 data-i18n="helpKeyboardTitle">キーボード操作</h3>
+      <p data-i18n="helpKeyboard">Tabで操作を移動できます。校正はA/B座標を数値入力できます。測定は「座標で点を追加」からX/Yを入力してCanvasなしでも作成できます。結果一覧を選択すると、測定点も数値で調整できます。Ctrl/Cmd+Zで元に戻し、Ctrl/Cmd+YまたはShift+Cmd+Zでやり直します。</p>
+      <h3 data-i18n="helpPrivacyTitle">プライバシー</h3>
+      <p data-i18n="helpPrivacyBody">完全ローカル処理です。画像・校正値・測定データはブラウザ内で処理し、外部サーバーへ送信しません。言語設定以外のデータは自動保存しません。</p>
+      <h3 data-i18n="helpNotesTitle">注意事項</h3>
+      <ul>
+        <li data-i18n="helpNoteStorage">注記付きPNG、CSV、再編集用プロジェクトZIPを端末へ保存できます。言語設定以外は自動保存しないため、ページを閉じる前に必要なファイルを保存してください。</li>
+        <li data-i18n="helpNotePrecision">基準と対象はできるだけ同一平面に置き、正面から撮影してください。遠近変形、奥行き差、レンズの歪みは補正せず、精度の保証はありません。</li>
+        <li data-i18n="helpNoteArea">面積は頂点を順番に囲む多角形として指定します。自己交差する形は確定できません。円は写真上で指定した直径2点から計算し、楕円の遠近補正は行いません。</li>
+        <li data-i18n="helpNoteSize">対応画像は30 MiB以内、25 MP以内、各辺12,000px以内です。端末のメモリ不足では制限内でも読み込めない場合があります。</li>
+      </ul>
+      <p class="dialog-note" data-i18n="helpOffline">単一HTMLを直接開いて使えます。外部ライブラリを実行時に取得しません。</p>
+      <!-- APP:HELP:END -->
+    </div>
+  </dialog>
+
+  <dialog id="unsavedDialog" aria-labelledby="unsavedTitle">
+    <div class="dialog-header">
+      <h2 id="unsavedTitle" data-i18n="unsavedTitle">未保存の変更があります</h2>
+      <button class="icon-button" id="unsavedClose" type="button" data-i18n-aria-label="close" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+    </div>
+    <div class="dialog-body">
+      <p data-i18n="unsavedMessage">現在の測定内容はプロジェクトZIPへ保存できます。どうしますか？</p>
+      <div class="im-unsaved-actions">
+        <button class="button" id="unsavedCancel" type="button" data-i18n="cancel">キャンセル</button>
+        <button class="button" id="unsavedDiscard" type="button" data-i18n="discardChanges">保存せず続行</button>
+        <button class="button primary" id="unsavedSave" type="button" data-i18n="saveAndContinue">プロジェクトを保存して続行</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const APP_CONFIG = __APP_CONFIG_JSON__;
+      const BUILD_MANIFEST = __BUILD_MANIFEST_JSON__;
+      // Asset payloads are Base64 exactly once. The JSON bundle itself is embedded directly.
+      const assetBundle = __EMBEDDED_ASSET_BUNDLE_JSON__;
+      const blobUrls = new Set();
+      const assetByteCache = new Map();
+
+      function decodeBase64Bytes(base64) {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+        return bytes;
+      }
+
+      function getAsset(dependencyId, assetKey) {
+        const asset = assetBundle.dependencies?.[dependencyId]?.assets?.[assetKey];
+        if (!asset) throw new Error(`Embedded asset not found: ${dependencyId}/${assetKey}`);
+        return asset;
+      }
+
+      async function inflateAsset(asset) {
+        const stored = decodeBase64Bytes(asset.base64);
+        if (!asset.compression || asset.compression === 'none') return stored;
+        if (asset.compression !== 'gzip') throw new Error(`Unsupported embedded asset compression: ${asset.compression}`);
+        if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot expand gzip-compressed embedded assets.');
+        const stream = new Blob([stored]).stream().pipeThrough(new DecompressionStream('gzip'));
+        const expanded = new Uint8Array(await new Response(stream).arrayBuffer());
+        if (Number.isFinite(asset.originalBytes) && expanded.byteLength !== asset.originalBytes) {
+          throw new Error(`Embedded gzip asset size mismatch: expected ${asset.originalBytes}, got ${expanded.byteLength}`);
+        }
+        return expanded;
+      }
+
+      window.StandaloneAssets = Object.freeze({
+        manifest: BUILD_MANIFEST,
+        list() {
+          return Object.entries(assetBundle.dependencies || {}).flatMap(([dependencyId, dependency]) =>
+            Object.keys(dependency.assets || {}).map(assetKey => `${dependencyId}/${assetKey}`));
+        },
+        has(dependencyId, assetKey) {
+          return Boolean(assetBundle.dependencies?.[dependencyId]?.assets?.[assetKey]);
+        },
+        bytes(dependencyId, assetKey) {
+          const asset = getAsset(dependencyId, assetKey);
+          if (asset.compression && asset.compression !== 'none') {
+            throw new Error(`Embedded asset ${dependencyId}/${assetKey} is gzip-compressed; use await StandaloneAssets.bytesAsync().`);
+          }
+          return decodeBase64Bytes(asset.base64);
+        },
+        async bytesAsync(dependencyId, assetKey) {
+          const cacheKey = `${dependencyId}/${assetKey}`;
+          if (!assetByteCache.has(cacheKey)) assetByteCache.set(cacheKey, inflateAsset(getAsset(dependencyId, assetKey)));
+          return new Uint8Array(await assetByteCache.get(cacheKey));
+        },
+        text(dependencyId, assetKey) {
+          return new TextDecoder().decode(this.bytes(dependencyId, assetKey));
+        },
+        async textAsync(dependencyId, assetKey) {
+          return new TextDecoder().decode(await this.bytesAsync(dependencyId, assetKey));
+        },
+        blobUrl(dependencyId, assetKey) {
+          const asset = getAsset(dependencyId, assetKey);
+          const url = URL.createObjectURL(new Blob([this.bytes(dependencyId, assetKey)], { type: asset.mime || 'application/octet-stream' }));
+          blobUrls.add(url);
+          return url;
+        },
+        async blobUrlAsync(dependencyId, assetKey) {
+          const asset = getAsset(dependencyId, assetKey);
+          const url = URL.createObjectURL(new Blob([await this.bytesAsync(dependencyId, assetKey)], { type: asset.mime || 'application/octet-stream' }));
+          blobUrls.add(url);
+          return url;
+        },
+        async loadClassicScript(dependencyId, assetKey, globalName = '') {
+          const sourceUrl = await this.blobUrlAsync(dependencyId, assetKey);
+          try {
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = sourceUrl;
+              script.onload = resolve;
+              script.onerror = () => reject(new Error(`Failed to load embedded script: ${dependencyId}/${assetKey}`));
+              document.head.append(script);
+            });
+            return globalName ? window[globalName] : true;
+          } finally {
+            URL.revokeObjectURL(sourceUrl);
+            blobUrls.delete(sourceUrl);
+          }
+        },
+        async importModule(dependencyId, assetKey) {
+          const sourceUrl = await this.blobUrlAsync(dependencyId, assetKey);
+          try {
+            return await import(sourceUrl);
+          } finally {
+            URL.revokeObjectURL(sourceUrl);
+            blobUrls.delete(sourceUrl);
+          }
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        blobUrls.forEach(url => URL.revokeObjectURL(url));
+        blobUrls.clear();
+        try{state?.image?.close?.();}catch{}
+      });
+
+      const translations = {
+        ja: {
+          brandMeta:'画像を校正して、長さ・角度・面積を測定',introTitle:'画像の寸法を測定する',lead:'画像内の基準となる長さを設定し、距離・折れ線・角度・円・面積・個数を測定します。',localBadge:'完全ローカル処理',
+          chooseImage:'画像を追加',pan:'選択 / 移動',calibration:'校正',distance:'距離',polyline:'折れ線',angle:'角度',circle:'円',area:'面積',count:'個数',measurementTools:'測定ツール',noImageHint:'画像を選択してください',canvasLabel:'画像測定キャンバス',
+          dropHeading:'画像を追加して始める',dropText:'PNG / JPEG / WebP。ドラッグ＆ドロップ、貼り付けにも対応しています。',
+          zoomOut:'縮小',zoomIn:'拡大',fit:'全体表示',actual:'100%に戻す',notLoaded:'まだ画像がありません',imageMetaEmpty:'画像情報は読み込み後に表示されます。',
+          imageSection:'画像',imageSectionDesc:'画像を選択後、縮尺を設定するか、px単位のまま測れます。',waitingImage:'画像の読み込み待ち',
+          panelNav:'作業パネル',
+          nextStepTitle:'次にすること',nextStepEmpty:'まず画像を追加してください。',nextStepReady:'必要なら縮尺を設定するか、そのまま測定を開始してください。',nextStepMeasured:'測定結果を確認し、必要なら保存してください。',
+          calibrationSection:'縮尺を設定',calibrationDesc:'「校正」を選び、既知の長さの両端を指定します。下の座標欄からも入力できます。',
+          knownLength:'基準の長さ',unit:'単位',displayUnit:'結果の表示単位',applyCalibration:'縮尺を適用',removeCalibration:'未校正に戻す',currentScale:'現在の縮尺',
+          uncalibrated:'未校正',uncalibratedHint:'距離はpx、面積はpx²で測定します',calibrationCaution:'基準と対象が同一平面になるよう撮影してください。遠近やレンズの歪みは補正しません。',
+          measurementSection:'測定',measurementDesc:'測定方法を選び、画像上へ点を置きます。確定前なら点を戻したりキャンセルできます。',keyboardPointTitle:'座標で点を追加',keyboardPointHelp:'Canvasを使わず、元画像のpx座標を入力して点を追加できます。',pointX:'X座標 (px)',pointY:'Y座標 (px)',addPoint:'点を追加',applyPoint:'位置を適用',pointOutOfRange:'画像の範囲内のX/Y座標を入力してください。',pointAdded:'座標から点を追加しました。',draftResult:'作成中の結果',draftEmpty:'画像上に点を追加してください',undoPoint:'1点戻す',finishMeasurement:'測定を完了',cancelMeasurement:'キャンセル',measurementKeyboard:'Enterで完了、Escでキャンセルできます。表示桁数は測定精度を示しません。',mobileGestureHint:'スマホ：1本指タップで点を追加。ハンドルをドラッグすると拡大鏡を表示します。2本指はパン / ピンチズームです。',
+          resultsSection:'測定結果',resultsDesc:'図形または一覧を選ぶと、名称・注記・測定点を編集できます。',noMeasurements:'まだ測定がありません。上の測定ツールから追加してください。',points:'点',historyTools:'編集履歴',undoAction:'元に戻す',redoAction:'やり直す',measurementName:'測定名',showAnnotation:'画像上に注記を表示',deletePoint:'選択した点を削除',deleteMeasurement:'測定を削除',clearMeasurements:'すべて消去',editHint:'選択した図形の白い点をドラッグして位置を調整できます。注記ラベル自体もドラッグできます。',selectedPoint:'選択中の点',selected:'選択中',editPointKeyboardTitle:'測定点を数値で調整',pointPickerLabel:'編集する測定点を選択',pointLabel:'点',pointPositionApplied:'測定点の位置を変更しました。',
+          saveSection:'保存',saveDesc:'注記付き画像、測定一覧、再編集用プロジェクトを端末へ保存します。',baseFilename:'ファイル名',pngSettings:'注記付きPNG',resolution:'解像度',resolutionOriginal:'元画像',annotationColor:'注記色',brandGreen:'Browser Kitty グリーン',black:'黒',white:'白',lineWeight:'線の太さ',standard:'標準',thick:'太め',extraThick:'太い',textSize:'文字サイズ',small:'小',large:'大',includeCalibration:'校正線を含める',includeId:'測定ID',includeName:'測定名',includeValue:'測定値',whiteBackground:'透明部分を白背景にする',exportPreview:'保存プレビュー',previewHint:'保存される注記をプレビューします。操作ハンドルや拡大鏡は含まれません。',savePng:'注記付きPNGを保存',saveCsv:'測定結果CSVを保存',saveProject:'再編集用プロジェクトZIPを保存',openProject:'プロジェクトを開く',projectHint:'ZIPには元画像と測定データを含みます。後日このアプリで再編集できます。',unsaved:'未保存',saved:'保存済み',noChanges:'変更なし',saving:'保存中…',saveComplete:'保存しました。',saveFailed:'保存できませんでした。端末の空き容量やブラウザ設定を確認してください。',saveFailedSmaller:'元の解像度ではPNGを保存できませんでした。解像度を50%または25%に下げて再度お試しください。',staleOperation:'処理中に画像が変更されたため、古い結果は保存しませんでした。',projectSaved:'プロジェクトZIPを保存しました。',projectLoaded:'プロジェクトを復元しました。',projectInvalid:'プロジェクトZIPを読み込めませんでした。ファイルが破損しているか、このアプリの形式ではありません。',projectFuture:'このプロジェクトは新しい形式です。対応版のImage Measurementで開いてください。',projectHashMismatch:'元画像の整合性を確認できませんでした。現在の作業は保持されています。',projectTooLarge:'プロジェクトZIPが大きすぎます。45 MiB以内のファイルを選んでください。',csvNoResults:'CSVには確定済み測定が必要です。',pngNoImage:'PNG保存には画像が必要です。',filenameSanitized:'ファイル名に使えない文字を安全な文字へ置き換えました。',unsavedTitle:'未保存の変更があります',unsavedMessage:'現在の測定内容はプロジェクトZIPへ保存できます。どうしますか？',discardChanges:'保存せず続行',saveAndContinue:'プロジェクトを保存して続行',projectSchemaError:'プロジェクトデータの形式が正しくありません。現在の作業は保持されています。',projectOpenFailed:'プロジェクトを開けませんでした。現在の作業は保持されています。',projectSaveFailed:'プロジェクトを保存できませんでした。',downloadStarted:'ダウンロードを開始しました。',
+          mobileNav:'スマートフォン操作メニュー',helpTitle:'使い方と注意事項',close:'閉じる',helpBasicsTitle:'基本操作',helpMeasurementsTitle:'測定方法',
+          helpStep1:'PNG / JPEG / WebP画像を読み込みます。画像のドロップやクリップボード貼り付けもできます。',
+          helpStep2:'必要なら「校正」で既知の長さの両端を指定し、長さと単位を入力して縮尺を設定します。校正なしでもpx / px²で測定できます。校正後は結果の表示単位だけを変更できます。',
+          helpStep3:'距離・折れ線・角度・円・面積・個数から選び、画像上へ点を置きます。プレビューを確認して「測定を完了」で確定します。',
+          helpMeasurements:'距離と円は2点、角度はA→頂点B→Cの3点を指定します。折れ線は2点以上、面積は3点以上、個数は数えたい対象を順に指定してから完了します。作成中は1点戻す・キャンセルが使えます。',
+          helpControlsTitle:'画面操作',helpControls:'PCでは「選択 / 移動」で図形または一覧を選び、白い点をドラッグして確定済み測定を調整できます。スマートフォンでは1本指タップで測定点を追加し、ハンドルのドラッグ中は拡大鏡で位置を確認できます。2本指はモードに関係なくパン / ピンチズームに使い、測定点は追加されません。',helpKeyboardTitle:'キーボード操作',helpKeyboard:'Tabで操作を移動できます。校正はA/B座標を数値入力できます。測定は「座標で点を追加」からX/Yを入力してCanvasなしでも作成できます。結果一覧を選択すると、測定点も数値で調整できます。Ctrl/Cmd+Zで元に戻し、Ctrl/Cmd+YまたはShift+Cmd+Zでやり直します。Deleteで選択中の測定またはカウント点を削除します。',
+          helpPrivacyTitle:'プライバシー',helpPrivacyBody:'完全ローカル処理です。画像・校正値・測定データはブラウザ内で処理し、外部サーバーへ送信しません。言語設定以外のデータは自動保存しません。',
+          helpNotesTitle:'注意事項',helpNoteStorage:'注記付きPNG、CSV、再編集用プロジェクトZIPを保存できます。ブラウザを閉じる前に必要なデータを保存してください。言語設定以外は自動保存しません。',
+          helpNotePrecision:'基準と対象はできるだけ同一平面に置き、正面から撮影してください。遠近変形、奥行き差、レンズの歪みは補正せず、精度の保証はありません。',
+          helpNoteArea:'面積は頂点を順番に囲む多角形として指定します。自己交差する形は確定できません。円は写真上で指定した直径2点から計算し、楕円の遠近補正は行いません。',
+          helpNoteSize:'対応画像は30 MiB以内、25 MP以内、各辺12,000px以内です。端末のメモリ不足では制限内でも読み込めない場合があります。',
+          helpOffline:'単一HTMLを直接開いて使えます。外部ライブラリを実行時に取得しません。',
+          buildInfo:'ビルド情報',appVersion:'アプリバージョン',builtAt:'生成日時',dependencies:'内包依存数',footer:'ブラウザ内で画像を処理します',
+          confirmTitle:'確認',confirmAction:'続行',cancel:'キャンセル',discardTitle:'現在の画像を置き換えますか？',discardMessage:'現在の校正と測定結果は失われます。',discard:'保存せず置換',
+          scaleRemovedTitle:'縮尺を解除しますか？',scaleRemovedMessage:'距離・折れ線・円・面積は実寸からpx / px²表示へ変わります。角度と個数は変わりません。',remove:'解除',
+          imageReady:'画像を読み込みました',loading:'画像を読み込んでいます…',fileTooLarge:'画像は30 MiB以内を選んでください。',unsupportedFile:'PNG、JPEG、WebPの静止画像を選んでください。',imageTooBig:'画像は25 MP以内・各辺12,000px以内にしてください。',decodeFailed:'画像を読み込めませんでした。対応形式とファイルの状態を確認してください。',memoryFailed:'画像を読み込めませんでした。端末のメモリが不足している可能性があります。小さな画像をお試しください。',
+          calNeedTwo:'画像上の異なる2点を指定するか、4つの座標を入力してください。',calBadCoords:'座標は画像の範囲内の数値を入力してください。',calBadLength:'基準長は0より大きい有限の数値を入力してください。',calTooShort:'基準線は8px以上にしてください。',calShortWarning:'基準線が32px未満です。位置の指定誤差に注意してください。',calApplied:'縮尺を設定しました。',calRemoved:'縮尺を解除し、px / px²に戻しました。',
+          panHint:'ドラッグで移動 / ホイールで拡大縮小',calHint:'既知の長さの2点を指定してください',firstPoint:'もう1点を指定してください',
+          distanceHint:'始点と終点の2点を指定してください',polylineHint:'経路に沿って2点以上を指定し、完了してください',angleHint:'A → 頂点B → C の順に3点を指定してください',circleHint:'直径の両端2点を指定してください',areaHint:'範囲を囲むように3点以上を順番に指定してください',countHint:'数えたい対象を順番に指定し、完了してください',
+          needDistance:'距離は異なる2点が必要です。',needPolyline:'折れ線は異なる2点以上が必要です。',needAngle:'角度は3点必要です。Aと頂点B、Cと頂点Bを離してください。',needCircle:'円は直径の異なる2点が必要です。',needArea:'面積は3点以上が必要です。',needCount:'個数は1点以上を指定してください。',selfIntersect:'多角形が自己交差しています。頂点の順番を修正してください。',nonFinite:'計算できない座標が含まれています。点を指定し直してください。',
+          measurementAdded:'測定を追加しました。',measurementDeleted:'測定を削除しました。',measurementsCleared:'測定をすべて消去しました。',pointDeleted:'点を削除しました。',nameChanged:'測定名を変更しました。',annotationMoved:'注記位置を変更しました。',draftCancelled:'作成中の測定をキャンセルしました。',draftPointUndone:'最後の点を戻しました。',scaleChanged:'縮尺を変更し、測定値を再計算しました。',undoDone:'元に戻しました。',redoDone:'やり直しました。',undoLabel:'元に戻す',clearTitle:'すべての測定を消去しますか？',clearMessage:'校正と画像は残し、確定済みの測定だけを消去します。消去後は元に戻せます。',clearConfirm:'すべて消去',deleteTitle:'この測定を削除しますか？',deleteConfirm:'削除',
+          diameter:'直径',radius:'半径',circumference:'円周',circleArea:'円面積',perimeter:'周囲長',angleUnit:'度',items:'個',
+          imageDimensions:'画像サイズ',previousMaintained:'元の画像は保持されています',unitNote:'現在の表示単位：'
+        },
+        en: {
+          brandMeta:'Calibrate images and measure length, angle & area',introTitle:'Measure dimensions in images',lead:'Set a known reference length, then measure distance, paths, angles, circles, areas, and counts.',localBadge:'Fully local processing',
+          chooseImage:'Add image',pan:'Select / Pan',calibration:'Calibrate',distance:'Distance',polyline:'Path',angle:'Angle',circle:'Circle',area:'Area',count:'Count',measurementTools:'Measurement tools',noImageHint:'Choose an image to begin',canvasLabel:'Image measurement canvas',
+          dropHeading:'Add an image to begin',dropText:'PNG / JPEG / WebP. You can also drag and drop or paste an image.',
+          zoomOut:'Zoom out',zoomIn:'Zoom in',fit:'Fit image',actual:'Reset to 100%',notLoaded:'No image yet',imageMetaEmpty:'Image details appear here after loading.',
+          imageSection:'Image',imageSectionDesc:'After adding an image, calibrate a scale or measure in pixels.',waitingImage:'Waiting for an image',
+          panelNav:'Workspace panel',
+          nextStepTitle:'Next step',nextStepEmpty:'Add an image to begin.',nextStepReady:'Calibrate the scale if needed, or start measuring in pixels.',nextStepMeasured:'Review the measurements, then save the outputs you need.',
+          calibrationSection:'Set the scale',calibrationDesc:'Select Calibrate and mark two ends of a known length. You can also type coordinates below.',
+          knownLength:'Known length',unit:'Unit',displayUnit:'Result display unit',applyCalibration:'Apply scale',removeCalibration:'Remove scale',currentScale:'Current scale',
+          uncalibrated:'Uncalibrated',uncalibratedHint:'Distances use px; areas use px²',calibrationCaution:'Keep the reference and subject in the same plane. Perspective and lens distortion are not corrected.',
+          measurementSection:'Measure',measurementDesc:'Choose a measurement type and place points on the image. Before finalizing, you can undo points or cancel.',keyboardPointTitle:'Add point by coordinates',keyboardPointHelp:'Enter source-image pixel coordinates to add points without using the canvas.',pointX:'X coordinate (px)',pointY:'Y coordinate (px)',addPoint:'Add point',applyPoint:'Apply position',pointOutOfRange:'Enter X/Y coordinates inside the image bounds.',pointAdded:'Point added from coordinates.',draftResult:'Draft result',draftEmpty:'Add points on the image',undoPoint:'Undo point',finishMeasurement:'Finish measurement',cancelMeasurement:'Cancel',measurementKeyboard:'Press Enter to finish or Esc to cancel. Display decimals do not indicate measurement accuracy.',mobileGestureHint:'Phone: tap with one finger to add points. Drag a handle for the magnifier. Use two fingers to pan / pinch zoom.',
+          resultsSection:'Results',resultsDesc:'Select a shape or result to edit its name, annotation, and measurement points.',noMeasurements:'No measurements yet. Choose a measurement tool above to add one.',points:'points',historyTools:'Edit history',undoAction:'Undo',redoAction:'Redo',measurementName:'Measurement name',showAnnotation:'Show annotation on image',deletePoint:'Delete selected point',deleteMeasurement:'Delete measurement',clearMeasurements:'Clear all',editHint:'Drag the white handles on the selected shape to adjust it. You can also drag the annotation label itself.',selectedPoint:'Selected point',selected:'Selected',editPointKeyboardTitle:'Adjust point by coordinates',pointPickerLabel:'Choose a measurement point to edit',pointLabel:'Point',pointPositionApplied:'Measurement point position updated.',
+          saveSection:'Save',saveDesc:'Save an annotated image, measurement table, or editable project to your device.',baseFilename:'File name',pngSettings:'Annotated PNG',resolution:'Resolution',resolutionOriginal:'Original image',annotationColor:'Annotation color',brandGreen:'Browser Kitty green',black:'Black',white:'White',lineWeight:'Line weight',standard:'Standard',thick:'Thicker',extraThick:'Thick',textSize:'Text size',small:'Small',large:'Large',includeCalibration:'Include calibration line',includeId:'Measurement ID',includeName:'Measurement name',includeValue:'Measurement value',whiteBackground:'Fill transparent pixels with white',exportPreview:'Export preview',previewHint:'Preview of saved annotations. Edit handles and the magnifier are never exported.',savePng:'Save annotated PNG',saveCsv:'Save measurement CSV',saveProject:'Save editable project ZIP',openProject:'Open project',projectHint:'The ZIP contains the source image and measurement data so you can edit it again later.',unsaved:'Unsaved',saved:'Saved',noChanges:'No changes',saving:'Saving…',saveComplete:'Saved.',saveFailed:'Could not save. Check available storage and browser download settings.',saveFailedSmaller:'Could not save the PNG at this resolution. Try 50% or 25% resolution.',staleOperation:'The image changed while processing, so the outdated result was not saved.',projectSaved:'Project ZIP saved.',projectLoaded:'Project restored.',projectInvalid:'Could not read this project ZIP. It may be damaged or not an Image Measurement project.',projectFuture:'This project uses a newer format. Open it with a compatible version of Image Measurement.',projectHashMismatch:'The source image integrity check failed. Your current work was kept.',projectTooLarge:'Choose a project ZIP smaller than 45 MiB.',csvNoResults:'CSV export requires at least one finalized measurement.',pngNoImage:'PNG export requires an image.',filenameSanitized:'Unsupported filename characters were replaced safely.',unsavedTitle:'You have unsaved changes',unsavedMessage:'You can save the current work as an editable project ZIP. What would you like to do?',discardChanges:'Continue without saving',saveAndContinue:'Save project and continue',projectSchemaError:'The project data is invalid. Your current work was kept.',projectOpenFailed:'Could not open this project. Your current work was kept.',projectSaveFailed:'Could not save the project.',downloadStarted:'Download started.',
+          mobileNav:'Mobile workflow navigation',helpTitle:'How to use & notes',close:'Close',helpBasicsTitle:'Basics',helpMeasurementsTitle:'Measurement types',
+          helpStep1:'Open a PNG, JPEG, or WebP image. You can also drop or paste an image.',helpStep2:'If needed, select Calibrate, mark two endpoints of a known length, and enter its value and unit. Without calibration, measurements use px / px². After calibration, the result display unit can be changed independently.',helpStep3:'Choose Distance, Path, Angle, Circle, Area, or Count, place points on the image, preview the result, then select Finish measurement.',
+          helpMeasurements:'Distance and Circle use two points. Angle uses A → vertex B → C. Path needs at least two points, Area at least three, and Count one or more. Use Undo point or Cancel before finalizing.',
+          helpControlsTitle:'Canvas controls',helpControls:'On desktop, Select / Pan lets you choose a shape or result and drag its white handles to edit finalized measurements. On phones, one-finger taps add measurement points, dragging a handle shows a magnifier, and two fingers always pan / pinch zoom without adding points.',helpKeyboardTitle:'Keyboard controls',helpKeyboard:'Use Tab to move through controls. Calibration supports numeric A/B coordinates. In Measure, open Add point by coordinates to create points without the canvas. After selecting a result, measurement points can also be adjusted numerically. Use Ctrl/Cmd+Z for Undo, Ctrl/Cmd+Y or Shift+Cmd+Z for Redo, and Delete for the selected measurement or count point.',
+          helpPrivacyTitle:'Privacy',helpPrivacyBody:'Fully local processing. Images, calibration, and measurement data are processed inside your browser and never sent to external servers. Only your language preference is saved automatically.',
+          helpNotesTitle:'Notes',helpNoteStorage:'You can save annotated PNG, CSV, and editable project ZIP files to your device. Only the language preference is stored automatically; save the files you need before closing the page.',helpNotePrecision:'Keep your reference and subject in the same plane and photograph them square-on. Perspective, depth differences, and lens distortion are not corrected; no measurement accuracy is guaranteed.',helpNoteArea:'Area is defined by an ordered polygon and self-intersecting shapes cannot be finalized. A circle is calculated from two diameter endpoints; perspective ellipses are not corrected.',helpNoteSize:'Supported images are at most 30 MiB, 25 MP, and 12,000px per side. Devices may run out of memory even within these limits.',helpOffline:'The single HTML file can be opened directly. No runtime external libraries are loaded.',
+          buildInfo:'Build information',appVersion:'App version',builtAt:'Built at',dependencies:'Embedded dependencies',footer:'Images are processed in your browser',
+          confirmTitle:'Confirm',confirmAction:'Continue',cancel:'Cancel',discardTitle:'Replace the current image?',discardMessage:'Your current calibration and measurements will be lost.',discard:'Replace without saving',
+          scaleRemovedTitle:'Remove calibration?',scaleRemovedMessage:'Distance, path, circle, and area values will switch to px / px². Angles and counts stay unchanged.',remove:'Remove',
+          imageReady:'Image loaded',loading:'Loading image…',fileTooLarge:'Choose an image smaller than 30 MiB.',unsupportedFile:'Choose a PNG, JPEG, or WebP still image.',imageTooBig:'Choose an image under 25 MP and at most 12,000px per side.',decodeFailed:'This image could not be opened. Check its format and whether the file is damaged.',memoryFailed:'Unable to load the image. Your device may be low on memory; try a smaller image.',
+          calNeedTwo:'Mark two distinct endpoints or enter all four coordinates.',calBadCoords:'Enter valid coordinates within the image bounds.',calBadLength:'Enter a finite known length greater than zero.',calTooShort:'Use a reference line at least 8px long.',calShortWarning:'Reference under 32px: small positioning errors may affect the result.',calApplied:'Scale applied.',calRemoved:'Scale removed. Measurements now use px / px².',
+          panHint:'Drag to pan / scroll to zoom',calHint:'Mark two ends of a known length',firstPoint:'Mark the second point',
+          distanceHint:'Mark start and end points',polylineHint:'Mark at least two points along the path, then finish',angleHint:'Mark A → vertex B → C',circleHint:'Mark two endpoints of the diameter',areaHint:'Mark at least three points around the boundary in order',countHint:'Mark each item, then finish',
+          needDistance:'Distance needs two different points.',needPolyline:'Path length needs at least two different points.',needAngle:'Angle needs three points; keep A and C away from vertex B.',needCircle:'Circle needs two different diameter endpoints.',needArea:'Area needs at least three points.',needCount:'Count needs at least one point.',selfIntersect:'The polygon intersects itself. Change the vertex order.',nonFinite:'The geometry contains an invalid coordinate. Place the points again.',
+          measurementAdded:'Measurement added.',measurementDeleted:'Measurement deleted.',measurementsCleared:'All measurements cleared.',pointDeleted:'Point deleted.',nameChanged:'Measurement name changed.',annotationMoved:'Annotation position changed.',draftCancelled:'Draft measurement cancelled.',draftPointUndone:'Last point removed.',scaleChanged:'Scale changed and measurement values were recalculated.',undoDone:'Undone.',redoDone:'Redone.',undoLabel:'Undo',clearTitle:'Clear all measurements?',clearMessage:'The image and calibration will remain. Finalized measurements will be removed and can be restored with Undo.',clearConfirm:'Clear all',deleteTitle:'Delete this measurement?',deleteConfirm:'Delete',
+          diameter:'Diameter',radius:'Radius',circumference:'Circumference',circleArea:'Circle area',perimeter:'Perimeter',angleUnit:'degrees',items:'items',
+          imageDimensions:'Image size',previousMaintained:'Previous image was kept',unitNote:'Display unit: '
+        }
+      };
+      const $ = selector => document.querySelector(selector);
+      const $$ = selector => Array.from(document.querySelectorAll(selector));
+      let language = readStorage('image-measurement-language') || detectLanguage();
+
+      // Reusable Promise-based confirmation API. Canonical source: components/confirm-dialog.html.
+      const AppConfirm = (() => {
+        const dialog=$('#appConfirmDialog'),title=$('#appConfirmTitle'),message=$('#appConfirmMessage'),closeButton=$('#appConfirmClose'),cancelButton=$('#appConfirmCancel'),okButton=$('#appConfirmOk');
+        let resolver=null,restoreFocus=null;
+        function finish(result){if(!dialog.open)return;const current=resolver;resolver=null;dialog.close();if(restoreFocus instanceof HTMLElement&&restoreFocus.isConnected)restoreFocus.focus({preventScroll:true});restoreFocus=null;if(current)current(result);}
+        function ask({title:heading,message:body,confirmLabel,cancelLabel,tone='default'}={}){if(dialog.open)finish(false);title.textContent=heading||translate('confirmTitle');message.textContent=body||'';cancelButton.textContent=cancelLabel||translate('cancel');okButton.textContent=confirmLabel||translate('confirmAction');okButton.classList.toggle('danger',tone==='danger');okButton.classList.toggle('primary',tone!=='danger');restoreFocus=document.activeElement;return new Promise(resolve=>{resolver=resolve;dialog.showModal();requestAnimationFrame(()=>cancelButton.focus({preventScroll:true}));});}
+        closeButton.addEventListener('click',()=>finish(false));cancelButton.addEventListener('click',()=>finish(false));okButton.addEventListener('click',()=>finish(true));dialog.addEventListener('cancel',event=>{event.preventDefault();finish(false);});dialog.addEventListener('click',event=>{const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)finish(false);});
+        return Object.freeze({ask});
+      })();
+      window.AppConfirm=AppConfirm;
+      function readStorage(key){try{return localStorage.getItem(key);}catch{return null;}}
+      function writeStorage(key,value){try{localStorage.setItem(key,value);}catch{}}
+      function detectLanguage(){if(APP_CONFIG.defaultLanguage==='ja'||APP_CONFIG.defaultLanguage==='en')return APP_CONFIG.defaultLanguage;return(navigator.language||'').toLowerCase().startsWith('ja')?'ja':'en';}
+      function translate(key){return translations[language]?.[key]??translations.en[key]??key;}
+      const AppToast=(()=>{const root=$('#appToast'),message=$('#appToastMessage'),action=$('#appToastAction');let timer=0,actionHandler=null;function dismiss(){clearTimeout(timer);timer=0;root.classList.remove('show');actionHandler=null;}function show({message:text='',actionLabel='',onAction=null,duration=3200,tone='default'}={}){clearTimeout(timer);message.textContent=String(text);root.dataset.tone=tone;actionHandler=typeof onAction==='function'?onAction:null;action.textContent=actionLabel||'';action.hidden=!actionHandler||!actionLabel;root.classList.add('show');if(duration>0)timer=window.setTimeout(dismiss,duration);return Object.freeze({dismiss});}action.addEventListener('click',()=>{const handler=actionHandler;dismiss();if(handler)handler();});return Object.freeze({show,dismiss});})();
+      window.AppToast=AppToast;
+      const showToast=(message,options={})=>AppToast.show({message,...options});
+
+      const unitToMm=Object.freeze({um:.001,mm:1,cm:10,m:1000,in:25.4});
+      // MATH:BEGIN Pure calculations operate only on oriented source-image coordinates.
+      function imageToView(point,view){return{x:point.x*view.scale+view.offsetX,y:point.y*view.scale+view.offsetY};}
+      function viewToImage(point,view){return{x:(point.x-view.offsetX)/view.scale,y:(point.y-view.offsetY)/view.scale};}
+      function lengthPx(a,b){return Math.hypot(b.x-a.x,b.y-a.y);}
+      function validateCalibration(points,length,unit){if(!Array.isArray(points)||points.length!==2)return{error:'calNeedTwo'};if(!Number.isFinite(length)||length<=0||!Object.hasOwn(unitToMm,unit))return{error:'calBadLength'};const referencePx=lengthPx(points[0],points[1]);if(!Number.isFinite(referencePx)||referencePx<8)return{error:'calTooShort'};const mmPerPx=length*unitToMm[unit]/referencePx;if(!Number.isFinite(mmPerPx)||mmPerPx<=0)return{error:'calBadLength'};return{referencePx,mmPerPx,knownLength:length,unit,displayUnit:unit,points:points.map(p=>({...p})),warning:referencePx<32?'calShortWarning':null};}
+      function measuredDistance(points,calibration=null){if(!Array.isArray(points)||points.length!==2)return null;const px=lengthPx(points[0],points[1]);if(!Number.isFinite(px))return null;return calibration?{value:px*calibration.mmPerPx/unitToMm[calibration.unit],unit:calibration.unit,px}:{value:px,unit:'px',px};}
+      function polylineLengthPx(points){if(!Array.isArray(points)||points.length<2)return NaN;let total=0;for(let i=1;i<points.length;i++)total+=lengthPx(points[i-1],points[i]);return total;}
+      function polygonAreaPx2(points){if(!Array.isArray(points)||points.length<3)return NaN;let sum=0;for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];sum+=a.x*b.y-b.x*a.y;}return Math.abs(sum)/2;}
+      function angleDegrees(points){if(!Array.isArray(points)||points.length!==3)return NaN;const [a,b,c]=points,ux=a.x-b.x,uy=a.y-b.y,vx=c.x-b.x,vy=c.y-b.y;const ul=Math.hypot(ux,uy),vl=Math.hypot(vx,vy);if(ul<=1e-9||vl<=1e-9)return NaN;const cos=Math.max(-1,Math.min(1,(ux*vx+uy*vy)/(ul*vl)));return Math.acos(cos)*180/Math.PI;}
+      function orientation(a,b,c){const value=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);return Math.abs(value)<1e-9?0:(value>0?1:-1);}
+      function onSegment(a,b,p){return Math.min(a.x,b.x)-1e-9<=p.x&&p.x<=Math.max(a.x,b.x)+1e-9&&Math.min(a.y,b.y)-1e-9<=p.y&&p.y<=Math.max(a.y,b.y)+1e-9&&orientation(a,b,p)===0;}
+      function segmentsIntersect(a,b,c,d){const o1=orientation(a,b,c),o2=orientation(a,b,d),o3=orientation(c,d,a),o4=orientation(c,d,b);if(o1!==o2&&o3!==o4)return true;return(o1===0&&onSegment(a,b,c))||(o2===0&&onSegment(a,b,d))||(o3===0&&onSegment(c,d,a))||(o4===0&&onSegment(c,d,b));}
+      function polygonSelfIntersects(points){if(!Array.isArray(points)||points.length<4)return false;const n=points.length;for(let i=0;i<n;i++){const a=points[i],b=points[(i+1)%n];for(let j=i+1;j<n;j++){if(i===j||((i+1)%n)===j||i===((j+1)%n))continue;if(i===0&&j===n-1)continue;const c=points[j],d=points[(j+1)%n];if(segmentsIntersect(a,b,c,d))return true;}}return false;}
+      function hasDuplicateConsecutive(points,closed=false){if(!Array.isArray(points))return true;for(let i=1;i<points.length;i++)if(lengthPx(points[i-1],points[i])<=1e-9)return true;if(closed&&points.length>1&&lengthPx(points[0],points.at(-1))<=1e-9)return true;return false;}
+      function measurementResult(type,points,calibration=null){
+        const unit=calibration?(calibration.displayUnit||calibration.unit):'px',factor=calibration?calibration.mmPerPx/unitToMm[unit]:1,areaUnit=calibration?`${unit}²`:'px²';
+        if(!Array.isArray(points)||points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))return{error:'nonFinite'};
+        if(type==='distance'){if(points.length!==2||hasDuplicateConsecutive(points))return{error:'needDistance'};const px=lengthPx(points[0],points[1]);return{value:px*factor,unit,secondary:{px}};}
+        if(type==='polyline'){if(points.length<2||hasDuplicateConsecutive(points))return{error:'needPolyline'};const px=polylineLengthPx(points);return{value:px*factor,unit,secondary:{px}};}
+        if(type==='angle'){const deg=angleDegrees(points);if(!Number.isFinite(deg))return{error:'needAngle'};return{value:deg,unit:'°',secondary:{}};}
+        if(type==='circle'){if(points.length!==2||hasDuplicateConsecutive(points))return{error:'needCircle'};const dpx=lengthPx(points[0],points[1]),diameter=dpx*factor,radius=diameter/2;return{value:diameter,unit,secondary:{radius,circumference:Math.PI*diameter,area:Math.PI*radius*radius,areaUnit}};}
+        if(type==='area'){if(points.length<3||hasDuplicateConsecutive(points,true))return{error:'needArea'};if(polygonSelfIntersects(points))return{error:'selfIntersect'};const areaPx2=polygonAreaPx2(points),perimeterPx=polylineLengthPx([...points,points[0]]);if(!Number.isFinite(areaPx2)||areaPx2<=0)return{error:'needArea'};return{value:areaPx2*factor*factor,unit:areaUnit,secondary:{perimeter:perimeterPx*factor,perimeterUnit:unit,areaPx2}};}
+        if(type==='count'){if(points.length<1)return{error:'needCount'};return{value:points.length,unit:'count',secondary:{}};}
+        return{error:'nonFinite'};
+      }
+      // MATH:END
+
+      const MAX_SIZE=30*1024*1024,MAX_PIXELS=25_000_000,MAX_SIDE=12000,MAX_PROJECT_SIZE=45*1024*1024,MAX_MEASUREMENTS=5000,MAX_TOTAL_POINTS=100000;
+      const measurementTypes=['distance','polyline','angle','circle','area','count'];
+      const state={generation:0,status:'empty',image:null,sourceBlob:null,sourceMime:'',sourceSize:0,sourceName:'',projectCreatedAt:null,lastProjectSavedAt:null,width:0,height:0,dirty:false,outputSettings:{resolution:1,color:'#16624F',weight:1,font:1,includeCalibration:true,showId:true,showName:true,showValue:true,whiteBackground:false},mode:'pan',lastMeasureType:'distance',calibration:null,calibrationDraft:[],measurements:[],draft:{type:null,points:[]},previewPoint:null,pointer:null,activePointers:new Map(),gesture:null,suppressedPointers:new Set(),magnifier:null,nextMeasurementId:1,selectedMeasurementId:null,selectedPointIndex:null,history:[],future:[],labelHitboxes:[],view:{scale:1,offsetX:0,offsetY:0},cssWidth:0,cssHeight:0,dpr:1};
+      const viewport=$('#dropZone'),canvas=$('#measurementCanvas'),ctx=canvas.getContext('2d',{alpha:false});
+      const calFields=['calAX','calAY','calBX','calBY'].map(id=>$('#'+id));
+      function tr(key){return translate(key);}
+      function plainNumber(value,precision=2){if(!Number.isFinite(value))return'—';return Number(value.toFixed(precision)).toLocaleString(language==='ja'?'ja-JP':'en-US',{maximumFractionDigits:precision});}
+      function text(selector,value){const el=$(selector);if(el)el.textContent=value;}
+      function setStatus(message,tone='default'){const el=$('#loadStatus');el.textContent=message;el.dataset.tone=tone;}
+      function showMeasurementError(message=''){const el=$('#measurementError');el.textContent=message;el.dataset.tone=message?'danger':'default';}
+      function announce(message=''){const el=$('#a11yStatus');if(!el)return;el.textContent='';requestAnimationFrame(()=>{el.textContent=String(message||'');});}
+      // EXPORT:BEGIN
+      function safeBaseName(value){let name=String(value||'').normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g,'-').replace(/[. ]+$/g,'').trim();if(!name)name='image-measurement';name=name.slice(0,120).replace(/[. ]+$/g,'');const stem=name.split('.')[0].toUpperCase();if(/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/.test(stem))name='_'+name;return name||'image-measurement';}
+      function sourceStem(name){return safeBaseName(String(name||'image-measurement').replace(/\.[^.]+$/,''));}
+      function csvTextCell(value){let text=String(value??'');if(/^[\t\r\n ]*[=+\-@]/.test(text))text="'"+text;return /[",\r\n]/.test(text)?`"${text.replace(/"/g,'""')}"`:text;}
+      function crc32(bytes){if(!crc32.table){crc32.table=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=(c&1)?0xEDB88320^(c>>>1):c>>>1;return c>>>0;});}let c=0xFFFFFFFF;for(const b of bytes)c=crc32.table[(c^b)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+      function put16(view,offset,value){view.setUint16(offset,value,true);}function put32(view,offset,value){view.setUint32(offset,value>>>0,true);}
+      function zipPack(entries){const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;for(const entry of entries){const name=enc.encode(entry.name),data=entry.bytes instanceof Uint8Array?entry.bytes:new Uint8Array(entry.bytes),crc=crc32(data);const local=new Uint8Array(30+name.length+data.length),lv=new DataView(local.buffer);put32(lv,0,0x04034b50);put16(lv,4,20);put16(lv,6,0x0800);put16(lv,8,0);put32(lv,14,crc);put32(lv,18,data.length);put32(lv,22,data.length);put16(lv,26,name.length);local.set(name,30);local.set(data,30+name.length);locals.push(local);const central=new Uint8Array(46+name.length),cv=new DataView(central.buffer);put32(cv,0,0x02014b50);put16(cv,4,20);put16(cv,6,20);put16(cv,8,0x0800);put16(cv,10,0);put32(cv,16,crc);put32(cv,20,data.length);put32(cv,24,data.length);put16(cv,28,name.length);put32(cv,42,offset);central.set(name,46);centrals.push(central);offset+=local.length;}const centralSize=centrals.reduce((n,x)=>n+x.length,0),total=offset+centralSize+22,out=new Uint8Array(total);let cursor=0;for(const x of locals){out.set(x,cursor);cursor+=x.length;}const centralOffset=cursor;for(const x of centrals){out.set(x,cursor);cursor+=x.length;}const eocd=new DataView(out.buffer,cursor,22);put32(eocd,0,0x06054b50);put16(eocd,8,entries.length);put16(eocd,10,entries.length);put32(eocd,12,centralSize);put32(eocd,16,centralOffset);return out;}
+      function zipUnpack(bytes,{maxEntries=8,maxBytes=42*1024*1024,maxNameBytes=512}={}){const data=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes),view=new DataView(data.buffer,data.byteOffset,data.byteLength),dec=new TextDecoder();let eocd=-1;for(let i=Math.max(0,data.length-65557);i<=data.length-22;i++){if(view.getUint32(i,true)===0x06054b50)eocd=i;}if(eocd<0)throw new Error('zip');const diskCount=view.getUint16(eocd+8,true),count=view.getUint16(eocd+10,true),centralSize=view.getUint32(eocd+12,true),centralOffset=view.getUint32(eocd+16,true);if(!count||count>maxEntries||diskCount!==count||centralOffset+centralSize>eocd)throw new Error('zip');const files=new Map();let cursor=centralOffset,total=0;for(let i=0;i<count;i++){if(cursor+46>data.length||view.getUint32(cursor,true)!==0x02014b50)throw new Error('zip');const flags=view.getUint16(cursor+8,true),method=view.getUint16(cursor+10,true),expectedCrc=view.getUint32(cursor+16,true),compSize=view.getUint32(cursor+20,true),size=view.getUint32(cursor+24,true),nameLen=view.getUint16(cursor+28,true),extraLen=view.getUint16(cursor+30,true),commentLen=view.getUint16(cursor+32,true),localOffset=view.getUint32(cursor+42,true);if((flags&1)||method!==0||compSize!==size||nameLen<1||nameLen>maxNameBytes||cursor+46+nameLen+extraLen+commentLen>eocd)throw new Error('zip');const name=dec.decode(data.subarray(cursor+46,cursor+46+nameLen));if(!name||name.includes('\u0000')||name.startsWith('/')||name.startsWith('\\')||name.split(/[\\/]/).includes('..')||files.has(name))throw new Error('zip');if(localOffset+30>data.length||view.getUint32(localOffset,true)!==0x04034b50)throw new Error('zip');const localNameLen=view.getUint16(localOffset+26,true),localExtraLen=view.getUint16(localOffset+28,true),localName=dec.decode(data.subarray(localOffset+30,localOffset+30+localNameLen)),start=localOffset+30+localNameLen+localExtraLen,end=start+size;if(localName!==name||end>data.length)throw new Error('zip');const fileBytes=data.slice(start,end);if(crc32(fileBytes)!==expectedCrc)throw new Error('zip');total+=size;if(total>maxBytes)throw new Error('zip');files.set(name,fileBytes);cursor+=46+nameLen+extraLen+commentLen;}if(cursor!==centralOffset+centralSize)throw new Error('zip');return files;}
+      async function sha256Hex(bytes){if(globalThis.crypto?.subtle){const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');}const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]),H=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]),len=bytes.length,padded=((len+9+63)>>6)<<6,data=new Uint8Array(padded);data.set(bytes);data[len]=0x80;const bitLen=len*8,dv=new DataView(data.buffer);dv.setUint32(padded-8,Math.floor(bitLen/0x100000000),false);dv.setUint32(padded-4,bitLen>>>0,false);const w=new Uint32Array(64),rotr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<padded;off+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(off+i*4,false);for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2],s0=rotr(x,7)^rotr(x,18)^(x>>>3),s1=rotr(y,17)^rotr(y,19)^(y>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;}let[a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const S1=rotr(e,6)^rotr(e,11)^rotr(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[i]+w[i])>>>0,S0=rotr(a,2)^rotr(a,13)^rotr(a,22),maj=(a&b)^(a&c)^(b&c),t2=(S0+maj)>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0;}return Array.from(H,x=>x.toString(16).padStart(8,'0')).join('');}
+      // EXPORT:END
+      function isMeasurementMode(mode){return measurementTypes.includes(mode);}
+      function minimumPoints(type){return type==='angle'?3:type==='area'?3:type==='polyline'?2:type==='count'?1:2;}
+      function maxPoints(type){return['distance','circle'].includes(type)?2:type==='angle'?3:Infinity;}
+      function defaultMeasurementName(type,sequence=null){const n=sequence??(state.measurements.filter(m=>m.type===type).length+1);return`${tr(type)} ${n}`;}
+      function applyLanguage(){document.documentElement.lang=language;$$('[data-i18n]').forEach(el=>el.textContent=tr(el.dataset.i18n));$$('[data-i18n-title]').forEach(el=>el.title=tr(el.dataset.i18nTitle));$$('[data-i18n-aria-label]').forEach(el=>el.setAttribute('aria-label',tr(el.dataset.i18nAriaLabel)));$('#languageButton').textContent=language==='ja'?'EN':'日本語';$('#languageButton').setAttribute('aria-label',language==='ja'?'英語に切り替え':'Switch to Japanese');document.title=language==='ja'?APP_CONFIG.nameJa:APP_CONFIG.name;text('#brandName',language==='ja'?APP_CONFIG.nameJa:APP_CONFIG.name);text('#footerName',language==='ja'?APP_CONFIG.nameJa:APP_CONFIG.name);updateUi();draw();}
+      function showPage(id){$$('.im-mobile-page').forEach(el=>el.classList.toggle('is-mobile-active',el.id===id));$$('[data-mobile-page-target]').forEach(button=>{if(button.dataset.mobilePageTarget===id)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});}
+      function clearDraft(showMessage=false){const had=state.draft.points.length>0;state.draft={type:isMeasurementMode(state.mode)?state.mode:null,points:[]};state.previewPoint=null;showMeasurementError('');if(showMessage&&had)showToast(tr('draftCancelled'));}
+      function setMode(mode,{preserveDraft=false,page=null}={}){if(!state.image)return;if(!preserveDraft&&state.mode!==mode&&state.draft.points.length)clearDraft(false);state.mode=mode;if(isMeasurementMode(mode)){state.lastMeasureType=mode;if(state.draft.type!==mode)state.draft={type:mode,points:[]};}else if(mode!=='calibration'){state.previewPoint=null;}state.pointer=null;state.magnifier=null;canvas.dataset.mode=mode;for(const m of ['pan','calibration',...measurementTypes]){const el=$('#mode'+m[0].toUpperCase()+m.slice(1));if(el){el.classList.toggle('is-active',m===mode);el.setAttribute('aria-pressed',String(m===mode));}}$$('[data-measure-select]').forEach(el=>el.classList.toggle('is-active',el.dataset.measureSelect===mode));showPage(page||(mode==='calibration'?'calibrationPage':isMeasurementMode(mode)?'measurementPage':'imagePage'));text('#keyboardPointError','');updateUi();draw();announce(`${tr(mode)}. ${isMeasurementMode(mode)?tr(mode+'Hint'):mode==='calibration'?tr('calHint'):tr('panHint')}`);}
+
+      function isValidCoord(point){return Number.isFinite(point.x)&&Number.isFinite(point.y)&&point.x>=0&&point.y>=0&&point.x<=state.width&&point.y<=state.height;}
+      function readCalibrationFields(){const vals=calFields.map(el=>el.value.trim()===''?NaN:Number(el.value));if(vals.some(v=>!Number.isFinite(v)))return null;const points=[{x:vals[0],y:vals[1]},{x:vals[2],y:vals[3]}];return points.every(isValidCoord)?points:null;}
+      function writeCalibrationFields(points){calFields.forEach((el,i)=>{const point=points[Math.floor(i/2)];el.value=point?(i%2===0?point.x:point.y).toFixed(2).replace(/\.?0+$/,''):'';});}
+      function copyPointArray(points){return points.map(p=>({...p}));}
+      function cloneCalibration(cal){return cal?{...cal,points:copyPointArray(cal.points||[])}:null;}
+      function cloneMeasurement(m){return{...m,points:copyPointArray(m.points||[]),labelOffset:m.labelOffset?{...m.labelOffset}:{x:0,y:0}};}
+      function snapshotState(){return{calibration:cloneCalibration(state.calibration),calibrationDraft:copyPointArray(state.calibrationDraft),measurements:state.measurements.map(cloneMeasurement),nextMeasurementId:state.nextMeasurementId,selectedMeasurementId:state.selectedMeasurementId,selectedPointIndex:state.selectedPointIndex};}
+      function snapshotKey(value){return JSON.stringify(value);}
+      function commitHistory(before){const after=snapshotState();if(snapshotKey(before)===snapshotKey(after))return false;state.history.push(before);if(state.history.length>50)state.history.shift();state.future.length=0;state.dirty=true;updateUi();return true;}
+      function restoreSnapshot(snapshot){state.calibration=cloneCalibration(snapshot.calibration);state.calibrationDraft=copyPointArray(snapshot.calibrationDraft||[]);state.measurements=(snapshot.measurements||[]).map(cloneMeasurement);state.nextMeasurementId=Math.max(state.nextMeasurementId||1,snapshot.nextMeasurementId||1);state.selectedMeasurementId=state.measurements.some(m=>m.id===snapshot.selectedMeasurementId)?snapshot.selectedMeasurementId:null;state.selectedPointIndex=Number.isInteger(snapshot.selectedPointIndex)?snapshot.selectedPointIndex:null;writeCalibrationFields(state.calibrationDraft);if(state.calibration){$('#knownLength').value=String(state.calibration.knownLength);$('#calibrationUnit').value=state.calibration.unit;$('#displayUnit').value=state.calibration.displayUnit||state.calibration.unit;}showMeasurementError('');state.dirty=true;updateUi();draw();}
+      function undoHistory({toast=true}={}){if(!state.history.length)return false;const current=snapshotState(),previous=state.history.pop();state.future.push(current);restoreSnapshot(previous);if(toast)showToast(tr('undoDone'));return true;}
+      function redoHistory(){if(!state.future.length)return false;const current=snapshotState(),next=state.future.pop();state.history.push(current);if(state.history.length>50)state.history.shift();restoreSnapshot(next);showToast(tr('redoDone'));return true;}
+      function selectedMeasurement(){return state.measurements.find(m=>m.id===state.selectedMeasurementId)||null;}
+      function selectMeasurement(id,pointIndex=null,{switchMode=true}={}){if(!state.measurements.some(m=>m.id===id)){state.selectedMeasurementId=null;state.selectedPointIndex=null;}else{state.selectedMeasurementId=id;state.selectedPointIndex=Number.isInteger(pointIndex)?pointIndex:null;if(switchMode&&state.mode!=='pan')setMode('pan',{page:'resultsPage'});}text('#selectedPointError','');updateUi();draw();}
+      function clearSelection(){state.selectedMeasurementId=null;state.selectedPointIndex=null;updateUi();draw();}
+      function measurementPrimaryText(result){if(!result||result.error)return'—';if(result.unit==='count')return`${plainNumber(result.value,0)} ${tr('items')}`;return`${plainNumber(result.value)} ${result.unit}`;}
+      function measurementSecondaryText(type,result){if(!result||result.error)return result?.error?tr(result.error):tr('draftEmpty');if(type==='circle')return`${tr('radius')}: ${plainNumber(result.secondary.radius)} ${result.unit} · ${tr('circumference')}: ${plainNumber(result.secondary.circumference)} ${result.unit} · ${tr('circleArea')}: ${plainNumber(result.secondary.area)} ${result.secondary.areaUnit}`;if(type==='area')return`${tr('perimeter')}: ${plainNumber(result.secondary.perimeter)} ${result.secondary.perimeterUnit}`;return'';}
+      function renderMeasurements(){
+        const list=$('#measurementList');list.replaceChildren();text('#resultCount',String(state.measurements.length));
+        if(!state.measurements.length){const empty=document.createElement('div');empty.className='im-result-empty';empty.textContent=tr('noMeasurements');list.append(empty);renderSelectionEditor();return;}
+        for(const m of state.measurements){
+          const result=measurementResult(m.type,m.points,state.calibration),selected=m.id===state.selectedMeasurementId,item=document.createElement('button');item.type='button';item.className='im-result-item';item.dataset.measurementId=m.id;item.classList.toggle('is-selected',selected);item.setAttribute('aria-pressed',String(selected));if(selected)item.setAttribute('aria-current','true');
+          const label=m.name||defaultMeasurementName(m.type,m.sequence);item.setAttribute('aria-label',`${label}: ${measurementPrimaryText(result)}${selected?` · ${tr('selected')}`:''}`);
+          const id=document.createElement('span');id.className='im-result-id';id.textContent=m.id;const main=document.createElement('div');main.className='im-result-main';const heading=document.createElement('div');heading.className='im-result-name';const name=document.createElement('span');name.textContent=label;const meta=document.createElement('span');meta.className='im-result-meta';if(selected){const badge=document.createElement('span');badge.className='im-selected-badge';badge.textContent=tr('selected');meta.append(badge);}const points=document.createElement('span');points.className='im-count-pill';points.textContent=`${m.points.length} ${tr('points')}`;meta.append(points);heading.append(name,meta);
+          const value=document.createElement('div');value.className='im-result-value';value.textContent=measurementPrimaryText(result);const secondary=document.createElement('div');secondary.className='im-result-secondary';const detail=measurementSecondaryText(m.type,result);secondary.textContent=`${tr(m.type)}${detail?' · '+detail:''}`;main.append(heading,value,secondary);item.append(id,main);item.addEventListener('click',()=>selectMeasurement(m.id,null,{switchMode:true}));list.append(item);
+        }
+        renderSelectionEditor();
+      }
+      function renderSelectionEditor(){
+        const editor=$('#selectionEditor'),m=selectedMeasurement(),picker=$('#selectedPointPicker'),xInput=$('#selectedPointX'),yInput=$('#selectedPointY'),applyPoint=$('#applySelectedPoint');
+        if(!m){editor.hidden=true;picker?.replaceChildren();if(xInput)xInput.value='';if(yInput)yInput.value='';if(applyPoint)applyPoint.disabled=true;return;}
+        editor.hidden=false;const result=measurementResult(m.type,m.points,state.calibration);text('#selectedMeasurementTitle',`${m.id} · ${tr(m.type)}`);text('#selectedMeasurementValue',measurementPrimaryText(result));const name=$('#measurementName');if(document.activeElement!==name)name.value=m.name||defaultMeasurementName(m.type,m.sequence);$('#annotationVisible').checked=m.annotationVisible!==false;
+        const pointStatus=$('#selectedPointStatus'),hasPoint=Number.isInteger(state.selectedPointIndex)&&state.selectedPointIndex>=0&&state.selectedPointIndex<m.points.length;pointStatus.hidden=!hasPoint;pointStatus.textContent=hasPoint?`${tr('selectedPoint')}: ${state.selectedPointIndex+1} / ${m.points.length}`:'';
+        if(picker){picker.replaceChildren();m.points.forEach((point,index)=>{const button=document.createElement('button');button.type='button';button.className='im-point-chip';button.textContent=String(index+1);button.setAttribute('aria-label',`${tr('pointLabel')} ${index+1}`);button.setAttribute('aria-pressed',String(index===state.selectedPointIndex));button.addEventListener('click',()=>{state.selectedPointIndex=index;updateUi();draw();requestAnimationFrame(()=>$('#selectedPointX')?.focus?.());});picker.append(button);});}
+        if(xInput&&yInput){xInput.disabled=!hasPoint;yInput.disabled=!hasPoint;xInput.max=String(state.width);yInput.max=String(state.height);if(hasPoint){const p=m.points[state.selectedPointIndex];if(document.activeElement!==xInput)xInput.value=String(Number(p.x.toFixed(4)));if(document.activeElement!==yInput)yInput.value=String(Number(p.y.toFixed(4)));}else{xInput.value='';yInput.value='';}}
+        if(applyPoint)applyPoint.disabled=!hasPoint;const details=$('#selectedPointDetails');if(details)details.hidden=!m.points.length;
+        const deletePoint=$('#deletePointButton');deletePoint.hidden=!(m.type==='count'&&hasPoint&&m.points.length>1);$('#clearMeasurementsButton').disabled=!state.measurements.length;
+      }
+      function currentDraftResult(){return state.draft.type?measurementResult(state.draft.type,state.draft.points,state.calibration):null;}
+      function updateUi(){const has=Boolean(state.image);$('#emptyPrompt').hidden=has;for(const id of ['modePan','modeCalibration','modeDistance','modePolyline','modeAngle','modeCircle','modeArea','modeCount','zoomOut','zoomIn','zoomActual','zoomFit','calAX','calAY','calBX','calBY','knownLength','calibrationUnit','applyCalibration']){const el=$('#'+id);if(el)el.disabled=!has;}$$('[data-measure-select]').forEach(el=>el.disabled=!has);$('#removeCalibration').disabled=!state.calibration;$('#displayUnit').disabled=!state.calibration;$('#undoAction').disabled=!state.history.length;$('#redoAction').disabled=!state.future.length;const draft=state.draft,mode=state.mode;let hint=tr('noImageHint');if(has){if(mode==='calibration')hint=tr(state.calibrationDraft.length===1?'firstPoint':'calHint');else if(isMeasurementMode(mode))hint=tr(mode+'Hint');else hint=state.selectedMeasurementId?tr('editHint'):tr('panHint');}text('#modeHint',hint);canvas.setAttribute('aria-label',`${tr('canvasLabel')}. ${hint}`);text('#nextStepText',!has?tr('nextStepEmpty'):state.measurements.length?tr('nextStepMeasured'):tr('nextStepReady'));const keyboardEnabled=has&&isMeasurementMode(mode)&&draft.points.length<maxPoints(mode);for(const id of ['draftPointX','draftPointY','addDraftPointButton']){const el=$('#'+id);if(el){el.disabled=!keyboardEnabled;if(has){if(id==='draftPointX')el.max=String(state.width);if(id==='draftPointY')el.max=String(state.height);}}}if(!keyboardEnabled)text('#keyboardPointError','');text('#zoomValue',has?`${Math.round(state.view.scale*100)}%`:'—');text('#imageStatus',state.status==='loading'?tr('loading'):has?tr('imageReady'):tr('notLoaded'));text('#imageMeta',has?`${state.sourceName} · ${state.width.toLocaleString()} × ${state.height.toLocaleString()} px`:tr('imageMetaEmpty'));if(state.status!=='loading')setStatus(has?tr('imageReady'):tr('waitingImage'),has?'success':'default');if(state.calibration){const c=state.calibration,display=c.displayUnit||c.unit;$('#displayUnit').value=display;text('#scaleDisplay',`1 px = ${plainNumber(c.mmPerPx/unitToMm[display],6)} ${display}`);text('#scaleDetail',`${plainNumber(c.referencePx,2)} px = ${plainNumber(c.knownLength,6)} ${c.unit}`);}else{text('#scaleDisplay',tr('uncalibrated'));text('#scaleDetail',tr('uncalibratedHint'));}const result=currentDraftResult();text('#draftToolName',draft.type?tr(draft.type):'—');text('#draftPointCount',draft.type?`${draft.points.length} ${tr('points')}`:'0');text('#draftValue',result&&!result.error?measurementPrimaryText(result):'—');text('#draftSecondary',result&&!result.error?(measurementSecondaryText(draft.type,result)||`${draft.points.length} ${tr('points')}`):(result?.error?tr(result.error):tr('draftEmpty')));$('#undoDraftPoint').disabled=!draft.points.length;$('#cancelMeasurement').disabled=!draft.points.length;$('#finishMeasurement').disabled=!(draft.type&&draft.points.length>=minimumPoints(draft.type)&&!result?.error);const mobileActions=$('#mobileDraftActions');if(mobileActions)mobileActions.hidden=!(has&&isMeasurementMode(mode));const mobileUndo=$('#mobileUndoDraftPoint'),mobileFinish=$('#mobileFinishMeasurement'),mobileCancel=$('#mobileCancelMeasurement');if(mobileUndo)mobileUndo.disabled=!draft.points.length;if(mobileCancel)mobileCancel.disabled=!draft.points.length;if(mobileFinish)mobileFinish.disabled=!(draft.type&&draft.points.length>=minimumPoints(draft.type)&&!result?.error);renderMeasurements();const saveEnabled=has;for(const id of ['savePngButton','saveProjectButton']){const el=$('#'+id);if(el)el.disabled=!saveEnabled;}$('#saveCsvButton').disabled=!state.measurements.length;const saveStatus=$('#saveStatus');if(saveStatus){saveStatus.textContent=has?(state.dirty?tr('unsaved'):(state.lastProjectSavedAt?tr('saved'):tr('noChanges'))):'—';saveStatus.classList.toggle('is-dirty',has&&state.dirty);saveStatus.classList.toggle('is-saved',has&&!state.dirty&&Boolean(state.lastProjectSavedAt));}renderExportPreview();}
+      function fitView(){if(!state.image)return;const margin=14;state.view.scale=Math.min((state.cssWidth-margin*2)/state.width,(state.cssHeight-margin*2)/state.height);state.view.offsetX=(state.cssWidth-state.width*state.view.scale)/2;state.view.offsetY=(state.cssHeight-state.height*state.view.scale)/2;draw();updateUi();}
+      function sizeCanvas(){const rect=viewport.getBoundingClientRect();const oldX=(state.cssWidth/2-state.view.offsetX)/state.view.scale,oldY=(state.cssHeight/2-state.view.offsetY)/state.view.scale;state.cssWidth=Math.max(1,rect.width);state.cssHeight=Math.max(1,rect.height);state.dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.max(1,Math.round(state.cssWidth*state.dpr));canvas.height=Math.max(1,Math.round(state.cssHeight*state.dpr));if(state.image){if(Number.isFinite(oldX)&&Number.isFinite(oldY)){state.view.offsetX=state.cssWidth/2-oldX*state.view.scale;state.view.offsetY=state.cssHeight/2-oldY*state.view.scale;}else fitView();}draw();}
+      function toCanvas(point){return imageToView(point,state.view);}
+      function toImage(point,clamp=false){let{x,y}=viewToImage(point,state.view);if(clamp){x=Math.max(0,Math.min(state.width,x));y=Math.max(0,Math.min(state.height,y));}return{x,y};}
+      function clampZoom(zoom){return Math.min(20,Math.max(.025,zoom));}
+      function changeZoom(factor,anchor={x:state.cssWidth/2,y:state.cssHeight/2}){if(!state.image)return;const before=toImage(anchor),newScale=clampZoom(state.view.scale*factor);if(newScale===state.view.scale)return;state.view.scale=newScale;state.view.offsetX=anchor.x-before.x*newScale;state.view.offsetY=anchor.y-before.y*newScale;draw();updateUi();}
+      function drawHandles(points,color='#16624F'){for(const p of points){const s=toCanvas(p);ctx.beginPath();ctx.fillStyle='#fff';ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fill();ctx.stroke();}}
+      function drawPolyline(points,{color='#16624F',closed=false,dashed=false,handles=true}={}){if(!points.length)return;ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash(dashed?[7,5]:[]);const a=toCanvas(points[0]);ctx.beginPath();ctx.moveTo(a.x,a.y);for(let i=1;i<points.length;i++){const p=toCanvas(points[i]);ctx.lineTo(p.x,p.y);}if(closed&&points.length>2)ctx.closePath();if(points.length>1||closed)ctx.stroke();ctx.setLineDash([]);if(handles)drawHandles(points,color);}
+      function drawCircle(points,color='#16624F',dashed=false){if(points.length<2){drawHandles(points,color);return;}const a=toCanvas(points[0]),b=toCanvas(points[1]),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,r=Math.hypot(b.x-a.x,b.y-a.y)/2;ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.setLineDash(dashed?[7,5]:[]);ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);drawHandles(points,color);}
+      function drawCount(points,color='#16624F'){ctx.font='700 11px system-ui';for(let i=0;i<points.length;i++){const s=toCanvas(points[i]);ctx.beginPath();ctx.fillStyle=color;ctx.arc(s.x,s.y,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(i+1),s.x,s.y+.5);}ctx.textAlign='start';ctx.textBaseline='alphabetic';}
+      function textLabel(anchor,label,color='#16624F',measurementId=''){if(!anchor||!label)return null;const screen=toCanvas(anchor);ctx.font='700 12px system-ui';const w=ctx.measureText(label).width+16,x=Math.max(4,Math.min(state.cssWidth-w-4,screen.x-w/2)),y=Math.max(4,Math.min(state.cssHeight-25,screen.y-29));ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,23,6);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(label,x+8,y+15);const rect={x,y,width:w,height:23};if(measurementId)state.labelHitboxes.push({measurementId,rect});return rect;}
+      function labelAnchor(type,points){if(!points.length)return null;if(type==='count')return points.at(-1);if(type==='angle')return points[1]||points[0];if(type==='area'){return{x:points.reduce((sum,p)=>sum+p.x,0)/points.length,y:points.reduce((sum,p)=>sum+p.y,0)/points.length};}if(type==='polyline')return points[Math.floor(points.length/2)];return points.length>1?{x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2}:points[0];}
+      function measurementLabelAnchor(m){const base=labelAnchor(m.type,m.points);if(!base)return null;const offset=m.labelOffset||{x:0,y:0};return{x:base.x+offset.x,y:base.y+offset.y};}
+      function drawMeasurement(type,points,{draft=false,id='',selected=false,labelVisible=true,labelOffset=null,selectedPointIndex=null}={}){const color=draft?'#285e97':selected?'#285e97':'#16624F';if(type==='circle')drawCircle(points,color,draft||selected);else if(type==='count'){drawCount(points,color);if(selected)drawHandles(points,color);}else drawPolyline(points,{color,closed:type==='area'&&points.length>=3,dashed:draft,handles:draft||selected});if(selected&&Number.isInteger(selectedPointIndex)&&points[selectedPointIndex]){const s=toCanvas(points[selectedPointIndex]);ctx.beginPath();ctx.fillStyle='#285e97';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.arc(s.x,s.y,7,0,Math.PI*2);ctx.fill();ctx.stroke();}if(type==='angle'&&points.length===3){const b=toCanvas(points[1]),a=toCanvas(points[0]),c=toCanvas(points[2]);const start=Math.atan2(a.y-b.y,a.x-b.x),end=Math.atan2(c.y-b.y,c.x-b.x);let sweep=end-start;while(sweep<0)sweep+=Math.PI*2;ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.beginPath();if(sweep>Math.PI)ctx.arc(b.x,b.y,20,end,start);else ctx.arc(b.x,b.y,20,start,end);ctx.stroke();}if(!draft&&labelVisible){const result=measurementResult(type,points,state.calibration);if(!result.error){const base=labelAnchor(type,points),offset=labelOffset||{x:0,y:0},anchor=base?{x:base.x+offset.x,y:base.y+offset.y}:null;textLabel(anchor,`${id} ${measurementPrimaryText(result)}`,color,id);}}}
+      function drawMagnifier(){const mag=state.magnifier;if(!mag||!state.image)return;const size=Math.max(92,Math.min(118,state.cssWidth*.3)),radius=size/2,margin=12;let cx=mag.screen.x<state.cssWidth/2?state.cssWidth-radius-margin:radius+margin;let cy=mag.screen.y<state.cssHeight/2?state.cssHeight-radius-margin:radius+margin;cx=Math.max(radius+4,Math.min(state.cssWidth-radius-4,cx));cy=Math.max(radius+4,Math.min(state.cssHeight-radius-4,cy));const zoomScale=Math.max(state.view.scale*3,1.35);ctx.save();ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.clip();ctx.fillStyle='#f8faf8';ctx.fillRect(cx-radius,cy-radius,size,size);ctx.drawImage(state.image,cx-mag.point.x*zoomScale,cy-mag.point.y*zoomScale,state.width*zoomScale,state.height*zoomScale);ctx.strokeStyle='rgba(22,98,79,.28)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx-radius,cy);ctx.lineTo(cx+radius,cy);ctx.moveTo(cx,cy-radius);ctx.lineTo(cx,cy+radius);ctx.stroke();ctx.restore();ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fillStyle='transparent';ctx.strokeStyle='#16624F';ctx.lineWidth=3;ctx.stroke();ctx.beginPath();ctx.arc(cx,cy,3,0,Math.PI*2);ctx.fillStyle='#16624F';ctx.fill();}
+      function draw(){ctx.setTransform(state.dpr,0,0,state.dpr,0,0);ctx.clearRect(0,0,state.cssWidth,state.cssHeight);ctx.fillStyle='#e8eee9';ctx.fillRect(0,0,state.cssWidth,state.cssHeight);state.labelHitboxes=[];if(!state.image)return;const{scale,offsetX,offsetY}=state.view;ctx.drawImage(state.image,offsetX,offsetY,state.width*scale,state.height*scale);if(state.calibrationDraft.length){drawPolyline(state.calibrationDraft,{color:'#16624F',dashed:!state.calibration,handles:true});if(state.calibrationDraft.length===2){const ref=lengthPx(state.calibrationDraft[0],state.calibrationDraft[1]);textLabel(labelAnchor('distance',state.calibrationDraft),state.calibration?`${plainNumber(state.calibration.knownLength)} ${state.calibration.unit}`:`${plainNumber(ref,1)} px`,'#16624F');}}for(const m of state.measurements)drawMeasurement(m.type,m.points,{id:m.id,selected:m.id===state.selectedMeasurementId,labelVisible:m.annotationVisible!==false,labelOffset:m.labelOffset,selectedPointIndex:m.id===state.selectedMeasurementId?state.selectedPointIndex:null});if(state.draft.type&&state.draft.points.length){const points=copyPointArray(state.draft.points);if(state.previewPoint&&points.length<maxPoints(state.draft.type)&&state.draft.type!=='count')points.push(state.previewPoint);drawMeasurement(state.draft.type,points,{draft:true});}else if(state.draft.type==='count'&&state.draft.points.length)drawMeasurement('count',state.draft.points,{draft:true});drawMagnifier();}
+      function pointToSegmentDistance(point,a,b){const vx=b.x-a.x,vy=b.y-a.y,wx=point.x-a.x,wy=point.y-a.y,len2=vx*vx+vy*vy;if(len2<=1e-9)return Math.hypot(point.x-a.x,point.y-a.y);const t=Math.max(0,Math.min(1,(wx*vx+wy*vy)/len2)),px=a.x+t*vx,py=a.y+t*vy;return Math.hypot(point.x-px,point.y-py);}
+      function labelHitAt(at,padding=3){for(let i=state.labelHitboxes.length-1;i>=0;i--){const h=state.labelHitboxes[i],r=h.rect;if(at.x>=r.x-padding&&at.x<=r.x+r.width+padding&&at.y>=r.y-padding&&at.y<=r.y+r.height+padding)return h.measurementId;}return null;}
+      function measurementHitAt(at,radius=12){let best=null,bestDistance=radius;for(let i=state.measurements.length-1;i>=0;i--){const m=state.measurements[i],screens=m.points.map(toCanvas);let d=Infinity;if(m.type==='count'){for(const p of screens)d=Math.min(d,Math.hypot(at.x-p.x,at.y-p.y));}else if(m.type==='circle'&&screens.length===2){const a=screens[0],b=screens[1],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,r=Math.hypot(b.x-a.x,b.y-a.y)/2;d=Math.min(Math.abs(Math.hypot(at.x-cx,at.y-cy)-r),pointToSegmentDistance(at,a,b));}else{for(let j=1;j<screens.length;j++)d=Math.min(d,pointToSegmentDistance(at,screens[j-1],screens[j]));if(m.type==='area'&&screens.length>2)d=Math.min(d,pointToSegmentDistance(at,screens.at(-1),screens[0]));}if(d<bestDistance){bestDistance=d;best=m.id;}}return best;}
+      function readOutputSettings(){state.outputSettings={resolution:Number($('#outputResolution').value)||1,color:$('#outputColor').value||'#16624F',weight:Number($('#outputWeight').value)||1,font:Number($('#outputFont').value)||1,includeCalibration:$('#outputCalibration').checked,showId:$('#outputShowId').checked,showName:$('#outputShowName').checked,showValue:$('#outputShowValue').checked,whiteBackground:$('#outputWhiteBackground').checked};return state.outputSettings;}
+      function writeOutputSettings(){const o=state.outputSettings;$('#outputResolution').value=String(o.resolution);$('#outputColor').value=o.color;$('#outputWeight').value=String(o.weight);$('#outputFont').value=String(o.font);$('#outputCalibration').checked=o.includeCalibration;$('#outputShowId').checked=o.showId;$('#outputShowName').checked=o.showName;$('#outputShowValue').checked=o.showValue;$('#outputWhiteBackground').checked=o.whiteBackground;}
+      function outputLabelText(m,result,settings){const parts=[];if(settings.showId)parts.push(m.id);if(settings.showName)parts.push(m.name||defaultMeasurementName(m.type,m.sequence));if(settings.showValue)parts.push(measurementPrimaryText(result));return parts.join(' · ');}
+      function drawOutputScene(outCtx,width,height,settings){if(!state.image)return;const scale=width/state.width,maxDim=Math.max(state.width,state.height),base=Math.max(1,maxDim/1200),lineWidth=2.4*base*settings.weight,fontPx=14*base*settings.font,color=settings.color;outCtx.save();outCtx.setTransform(scale,0,0,height/state.height,0,0);if(settings.whiteBackground){outCtx.fillStyle='#fff';outCtx.fillRect(0,0,state.width,state.height);}outCtx.drawImage(state.image,0,0,state.width,state.height);outCtx.lineCap='round';outCtx.lineJoin='round';outCtx.strokeStyle=color;outCtx.fillStyle=color;outCtx.lineWidth=lineWidth;const line=(points,closed=false)=>{if(!points.length)return;outCtx.beginPath();outCtx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)outCtx.lineTo(points[i].x,points[i].y);if(closed)outCtx.closePath();outCtx.stroke();};if(settings.includeCalibration&&state.calibration?.points?.length===2){line(state.calibration.points);const c=state.calibration,a=labelAnchor('distance',c.points);drawOutputLabel(outCtx,a,`${plainNumber(c.knownLength,6)} ${c.unit}`,color,fontPx,lineWidth,state.width,state.height);}for(const m of state.measurements){if(m.type==='circle'&&m.points.length===2){const [a,b]=m.points,cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,r=lengthPx(a,b)/2;outCtx.beginPath();outCtx.arc(cx,cy,r,0,Math.PI*2);outCtx.stroke();line(m.points);}else if(m.type==='count'){outCtx.font=`700 ${fontPx*.78}px system-ui`;outCtx.textAlign='center';outCtx.textBaseline='middle';m.points.forEach((p,i)=>{const r=7*base*settings.weight;outCtx.beginPath();outCtx.fillStyle=color;outCtx.arc(p.x,p.y,r,0,Math.PI*2);outCtx.fill();outCtx.fillStyle=settings.color==='#ffffff'?'#111':'#fff';outCtx.fillText(String(i+1),p.x,p.y);});outCtx.textAlign='start';outCtx.textBaseline='alphabetic';outCtx.fillStyle=color;}else line(m.points,m.type==='area');if(m.type==='angle'&&m.points.length===3){const [a,b,c]=m.points,start=Math.atan2(a.y-b.y,a.x-b.x),end=Math.atan2(c.y-b.y,c.x-b.x),r=20*base;let sweep=end-start;while(sweep<0)sweep+=Math.PI*2;outCtx.beginPath();if(sweep>Math.PI)outCtx.arc(b.x,b.y,r,end,start);else outCtx.arc(b.x,b.y,r,start,end);outCtx.stroke();}if(m.annotationVisible!==false){const result=measurementResult(m.type,m.points,state.calibration);if(!result.error){const label=outputLabelText(m,result,settings);if(label){const baseAnchor=labelAnchor(m.type,m.points),off=m.labelOffset||{x:0,y:0};drawOutputLabel(outCtx,{x:baseAnchor.x+off.x,y:baseAnchor.y+off.y},label,color,fontPx,lineWidth,state.width,state.height);}}}}outCtx.restore();}
+      function drawOutputLabel(outCtx,anchor,label,color,fontPx,lineWidth,imageWidth,imageHeight){if(!anchor||!label)return;outCtx.font=`700 ${fontPx}px system-ui`;const padX=fontPx*.55,padY=fontPx*.32,w=outCtx.measureText(label).width+padX*2,h=fontPx+padY*2,x=Math.max(2,Math.min(imageWidth-w-2,anchor.x-w/2)),y=Math.max(2,Math.min(imageHeight-h-2,anchor.y-h-fontPx*.75));outCtx.fillStyle=color;outCtx.beginPath();if(outCtx.roundRect)outCtx.roundRect(x,y,w,h,Math.max(3,fontPx*.28));else outCtx.rect(x,y,w,h);outCtx.fill();outCtx.fillStyle=color==='#ffffff'?'#111':'#fff';outCtx.textBaseline='middle';outCtx.fillText(label,x+padX,y+h/2);outCtx.textBaseline='alphabetic';outCtx.strokeStyle=color;outCtx.lineWidth=lineWidth;}
+      function renderExportPreview(){const preview=$('#exportPreviewCanvas');if(!preview||!state.image)return;const pctx=preview.getContext?.('2d');if(!pctx)return;const maxW=420,maxH=220,scale=Math.min(maxW/state.width,maxH/state.height,1),w=Math.max(1,Math.round(state.width*scale)),h=Math.max(1,Math.round(state.height*scale));if(preview.width!==w)preview.width=w;if(preview.height!==h)preview.height=h;pctx.clearRect(0,0,w,h);drawOutputScene(pctx,w,h,readOutputSettings());text('#exportPreviewMeta',`${w.toLocaleString()} × ${h.toLocaleString()} px · ${tr('previewHint')}`);}
+      function canvasBlob(canvas,type='image/png'){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('blob')),type));}
+      function downloadBlob(blob,filename){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append?.(a);a.click();a.remove?.();window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
+      function exportBaseName(){const raw=$('#outputFilename').value,safe=safeBaseName(raw);if(safe!==raw.trim())showToast(tr('filenameSanitized'));$('#outputFilename').value=safe;return safe;}
+      async function saveAnnotatedPng(){if(!state.image){showToast(tr('pngNoImage'),{tone:'warning'});return false;}const generation=state.generation,baseName=exportBaseName();readOutputSettings();const settings={...state.outputSettings},scale=settings.resolution,w=Math.max(1,Math.round(state.width*scale)),h=Math.max(1,Math.round(state.height*scale)),out=document.createElement('canvas');try{out.width=w;out.height=h;const octx=out.getContext('2d');if(!octx)throw new Error('canvas');drawOutputScene(octx,w,h,settings);const blob=await canvasBlob(out);if(generation!==state.generation){showToast(tr('staleOperation'),{tone:'warning'});return false;}downloadBlob(blob,`${baseName}-measured.png`);text('#saveError','');showToast(tr('saveComplete'),{tone:'success'});return true;}catch(error){console.error(error);const key=settings.resolution>=.5?'saveFailedSmaller':'saveFailed';text('#saveError',tr(key));showToast(tr(key),{tone:'warning'});return false;}finally{try{out.width=1;out.height=1;}catch{}}}
+      function buildCsvText(){const headers=['id','name','type','value','unit','secondary_json','points_json','calibration_reference_px','calibration_known_length','calibration_unit','scale_mm_per_px'];const rows=[headers];for(const m of state.measurements){const r=measurementResult(m.type,m.points,state.calibration);if(r.error)continue;rows.push([m.id,m.name||defaultMeasurementName(m.type,m.sequence),m.type,String(r.value),r.unit,JSON.stringify(r.secondary||{}),JSON.stringify(m.points),state.calibration?String(state.calibration.referencePx):'',state.calibration?String(state.calibration.knownLength):'',state.calibration?state.calibration.unit:'',state.calibration?String(state.calibration.mmPerPx):'']);}return '\uFEFF'+rows.map(row=>row.map(csvTextCell).join(',')).join('\r\n')+'\r\n';}
+      function saveCsv(){if(!state.measurements.length){showToast(tr('csvNoResults'),{tone:'warning'});return false;}try{downloadBlob(new Blob([buildCsvText()],{type:'text/csv;charset=utf-8'}),`${exportBaseName()}-measurements.csv`);showToast(tr('saveComplete'),{tone:'success'});return true;}catch(error){console.error(error);showToast(tr('saveFailed'),{tone:'warning'});return false;}}
+      function safeImageExtension(name,mime){const match=String(name||'').toLowerCase().match(/\.(png|jpe?g|webp)$/);if(match)return match[1]==='jpeg'?'.jpeg':match[1]==='jpg'?'.jpg':'.'+match[1];return mime==='image/png'?'.png':mime==='image/webp'?'.webp':'.jpg';}
+      function captureProjectSnapshot(){readOutputSettings();return{generation:state.generation,sourceBlob:state.sourceBlob,sourceName:state.sourceName,sourceMime:state.sourceMime,sourceSize:state.sourceSize,width:state.width,height:state.height,projectCreatedAt:state.projectCreatedAt,calibration:cloneCalibration(state.calibration),measurements:state.measurements.map(cloneMeasurement),nextMeasurementId:state.nextMeasurementId,outputSettings:{...state.outputSettings},baseName:safeBaseName($('#outputFilename').value)};}
+      function projectJsonFor(snapshot,imageBytes,sha,path){const now=new Date().toISOString();return{schemaVersion:1,app:'Image Measurement',appVersion:APP_CONFIG.version,createdAt:snapshot.projectCreatedAt||now,updatedAt:now,sourceFileName:snapshot.sourceName,image:{path,mime:snapshot.sourceMime||'application/octet-stream',originalSize:imageBytes.byteLength,sha256:sha,orientationApplied:'browser-decoder',normalizedWidth:snapshot.width,normalizedHeight:snapshot.height},calibration:cloneCalibration(snapshot.calibration),measurements:snapshot.measurements.map(cloneMeasurement),nextMeasurementId:snapshot.nextMeasurementId,displaySettings:{displayUnit:snapshot.calibration?.displayUnit||snapshot.calibration?.unit||null},outputSettings:{...snapshot.outputSettings}};}
+      async function sourceBytes(blob=state.sourceBlob){if(!blob)throw new Error('source');if(blob.arrayBuffer)return new Uint8Array(await blob.arrayBuffer());if(blob instanceof Uint8Array)return new Uint8Array(blob);throw new Error('source');}
+      async function saveProjectZip({quiet=false}={}){if(!state.image||!state.sourceBlob)return false;const snapshot=captureProjectSnapshot();try{const bytes=await sourceBytes(snapshot.sourceBlob);if(snapshot.generation!==state.generation){if(!quiet)showToast(tr('staleOperation'),{tone:'warning'});return false;}const sha=await sha256Hex(bytes);if(snapshot.generation!==state.generation){if(!quiet)showToast(tr('staleOperation'),{tone:'warning'});return false;}const path=`images/source${safeImageExtension(snapshot.sourceName,snapshot.sourceMime)}`,project=projectJsonFor(snapshot,bytes,sha,path),json=new TextEncoder().encode(JSON.stringify(project,null,2)),zip=zipPack([{name:'project.json',bytes:json},{name:path,bytes}]);if(snapshot.generation!==state.generation){if(!quiet)showToast(tr('staleOperation'),{tone:'warning'});return false;}downloadBlob(new Blob([zip],{type:'application/zip'}),`${snapshot.baseName}-measurement-project.zip`);state.projectCreatedAt=project.createdAt;state.lastProjectSavedAt=project.updatedAt;state.dirty=false;updateUi();if(!quiet)showToast(tr('projectSaved'),{tone:'success'});return true;}catch(error){console.error(error);if(!quiet)showToast(tr('projectSaveFailed'),{tone:'warning'});return false;}}
+      function validateProject(project,imageBytes){if(!project||typeof project!=='object'||project.schemaVersion!==1)throw new Error(project?.schemaVersion>1?'future':'schema');if(project.app!=='Image Measurement'||!project.image||typeof project.image.path!=='string'||!Array.isArray(project.measurements))throw new Error('schema');const width=Number(project.image.normalizedWidth),height=Number(project.image.normalizedHeight),mime=String(project.image.mime||'');if(!['image/png','image/jpeg','image/webp'].includes(mime)||!project.image.path.startsWith('images/')||!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0||width>MAX_SIDE||height>MAX_SIDE||width*height>MAX_PIXELS||imageBytes.byteLength<=0||imageBytes.byteLength>MAX_SIZE||Number(project.image.originalSize)!==imageBytes.byteLength||!/^[0-9a-f]{64}$/i.test(String(project.image.sha256||'')))throw new Error('schema');const validPoint=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.y>=0&&p.x<=width&&p.y<=height;let calibration=null;if(project.calibration){const c=project.calibration;if(!Array.isArray(c.points)||!c.points.every(validPoint)||!Object.hasOwn(unitToMm,c.unit)||!Number.isFinite(c.knownLength)||c.knownLength<=0)throw new Error('schema');const checked=validateCalibration(c.points,c.knownLength,c.unit);if(checked.error)throw new Error('schema');checked.displayUnit=Object.hasOwn(unitToMm,c.displayUnit)?c.displayUnit:c.unit;calibration=checked;}if(project.measurements.length>MAX_MEASUREMENTS)throw new Error('schema');let totalPoints=0;const ids=new Set(),clean=[];for(const m of project.measurements){if(!m||!/^M\d+$/.test(m.id||'')||ids.has(m.id)||!measurementTypes.includes(m.type)||!Array.isArray(m.points)||m.points.length>MAX_TOTAL_POINTS||!m.points.every(validPoint))throw new Error('schema');totalPoints+=m.points.length;if(totalPoints>MAX_TOTAL_POINTS)throw new Error('schema');ids.add(m.id);const r=measurementResult(m.type,m.points,calibration);if(r.error||!Number.isFinite(r.value))throw new Error('schema');const off=m.labelOffset||{x:0,y:0};if(!Number.isFinite(off.x)||!Number.isFinite(off.y)||Math.abs(off.x)>width*2||Math.abs(off.y)>height*2)throw new Error('schema');clean.push({...m,name:typeof m.name==='string'?m.name.slice(0,120):null,points:copyPointArray(m.points),annotationVisible:m.annotationVisible!==false,labelOffset:{x:off.x,y:off.y}});}project.calibration=calibration;project.measurements=clean;const o=project.outputSettings||{},colors=['#16624F','#111111','#ffffff'],res=[1,.5,.25],weights=[1,1.5,2],fonts=[.85,1,1.25];project.sourceFileName=sourceStem(project.sourceFileName||'source')+safeImageExtension(project.sourceFileName,mime);project.outputSettings={resolution:res.includes(Number(o.resolution))?Number(o.resolution):1,color:colors.includes(o.color)?o.color:'#16624F',weight:weights.includes(Number(o.weight))?Number(o.weight):1,font:fonts.includes(Number(o.font))?Number(o.font):1,includeCalibration:o.includeCalibration!==false,showId:o.showId!==false,showName:o.showName!==false,showValue:o.showValue!==false,whiteBackground:o.whiteBackground===true};return true;}
+      async function loadProjectFile(file){if(!file)return;if(file.size>MAX_PROJECT_SIZE){showToast(tr('projectTooLarge'),{tone:'warning'});return;}const generation=++state.generation;try{const bytes=new Uint8Array(await file.arrayBuffer()),files=zipUnpack(bytes),projectBytes=files.get('project.json');if(!projectBytes||files.size!==2)throw new Error('zip');let project;try{project=JSON.parse(new TextDecoder().decode(projectBytes));}catch{throw new Error('schema');}if(project.schemaVersion>1)throw new Error('future');const imageBytes=files.get(project.image?.path);if(!imageBytes)throw new Error('schema');validateProject(project,imageBytes);const hash=await sha256Hex(imageBytes);if(hash!==String(project.image.sha256||'').toLowerCase())throw new Error('hash');const blob=new Blob([imageBytes],{type:project.image.mime||'application/octet-stream'});let bitmap;try{bitmap=await createImageBitmap(blob,{imageOrientation:'from-image'});}catch{bitmap=await loadViaImageElement(blob);}if(generation!==state.generation){bitmap?.close?.();return;}if(bitmap.width!==project.image.normalizedWidth||bitmap.height!==project.image.normalizedHeight){bitmap?.close?.();throw new Error('schema');}if(!(await canReplaceImage())){bitmap?.close?.();return;}const previous=state.image;state.image=bitmap;state.sourceBlob=blob;state.sourceMime=project.image.mime||blob.type;state.sourceSize=imageBytes.byteLength;state.sourceName=project.sourceFileName||`source${safeImageExtension('',state.sourceMime)}`;state.width=bitmap.width;state.height=bitmap.height;state.calibration=cloneCalibration(project.calibration);state.calibrationDraft=state.calibration?copyPointArray(state.calibration.points):[];state.measurements=project.measurements.map(cloneMeasurement);state.nextMeasurementId=Math.max(Number(project.nextMeasurementId)||1,...state.measurements.map(m=>Number(String(m.id).replace(/^M/,''))+1||1));state.selectedMeasurementId=null;state.selectedPointIndex=null;state.history=[];state.future=[];state.draft={type:null,points:[]};state.previewPoint=null;state.pointer=null;state.activePointers.clear();state.gesture=null;state.suppressedPointers.clear();state.magnifier=null;state.status='ready';state.projectCreatedAt=project.createdAt||new Date().toISOString();state.lastProjectSavedAt=project.updatedAt||null;state.outputSettings={...state.outputSettings,...(project.outputSettings||{})};state.dirty=false;writeCalibrationFields(state.calibrationDraft);if(state.calibration){$('#knownLength').value=String(state.calibration.knownLength);$('#calibrationUnit').value=state.calibration.unit;$('#displayUnit').value=state.calibration.displayUnit||state.calibration.unit;}writeOutputSettings();$('#outputFilename').value=sourceStem(state.sourceName);state.mode='pan';state.view.scale=NaN;sizeCanvas();fitView();setMode('pan');previous?.close?.();updateUi();renderExportPreview();showToast(tr('projectLoaded'),{tone:'success'});}catch(error){console.error(error);if(generation===state.generation){const key=error.message==='future'?'projectFuture':error.message==='hash'?'projectHashMismatch':error.message==='schema'?'projectSchemaError':'projectInvalid';showToast(tr(key),{tone:'warning'});text('#saveError',tr(key));}}}
+      const UnsavedPrompt=(()=>{const dialog=$('#unsavedDialog'),close=$('#unsavedClose'),cancel=$('#unsavedCancel'),discard=$('#unsavedDiscard'),save=$('#unsavedSave');let resolver=null;function finish(value){if(!dialog.open)return;const r=resolver;resolver=null;dialog.close();if(r)r(value);}function ask(){return new Promise(resolve=>{resolver=resolve;dialog.showModal();requestAnimationFrame(()=>cancel.focus?.());});}close.addEventListener('click',()=>finish('cancel'));cancel.addEventListener('click',()=>finish('cancel'));discard.addEventListener('click',()=>finish('discard'));save.addEventListener('click',()=>finish('save'));dialog.addEventListener('cancel',e=>{e.preventDefault();finish('cancel');});return Object.freeze({ask});})();
+      async function canReplaceImage(){if(!state.image||!state.dirty)return true;const choice=await UnsavedPrompt.ask();if(choice==='cancel')return false;if(choice==='discard')return true;if(choice==='save')return await saveProjectZip({quiet:false});return false;}
+      async function openImage(file){if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size<=0){const message=tr('unsupportedFile')+(state.image?' '+tr('previousMaintained'):'');setStatus(message,'danger');showToast(message,{tone:'warning'});return;}if(file.size>MAX_SIZE){const message=tr('fileTooLarge')+(state.image?' '+tr('previousMaintained'):'');setStatus(message,'danger');showToast(message,{tone:'warning'});return;}if(!(await canReplaceImage()))return;const generation=++state.generation;state.status='loading';setStatus(tr('loading'));text('#imageStatus',tr('loading'));let bitmap=null;try{try{bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});}catch{bitmap=await loadViaImageElement(file);}if(generation!==state.generation){bitmap?.close?.();return;}const width=bitmap.width||bitmap.naturalWidth,height=bitmap.height||bitmap.naturalHeight;if(!width||!height||width>MAX_SIDE||height>MAX_SIDE||width*height>MAX_PIXELS)throw new Error('limits');const previous=state.image;state.image=bitmap;state.sourceBlob=file.slice?file.slice(0,file.size,file.type):file;state.sourceMime=file.type||'application/octet-stream';state.sourceSize=file.size||0;state.sourceName=String(file.name||'image').slice(0,512);state.projectCreatedAt=new Date().toISOString();state.lastProjectSavedAt=null;state.width=width;state.height=height;state.calibration=null;state.calibrationDraft=[];state.measurements=[];state.draft={type:null,points:[]};state.previewPoint=null;state.pointer=null;state.activePointers.clear();state.gesture=null;state.suppressedPointers.clear();state.magnifier=null;state.nextMeasurementId=1;state.selectedMeasurementId=null;state.selectedPointIndex=null;state.history=[];state.future=[];state.status='ready';state.dirty=false;$('#outputFilename').value=sourceStem(state.sourceName);writeOutputSettings();writeCalibrationFields([]);showMeasurementError('');state.mode='pan';state.view.scale=NaN;sizeCanvas();fitView();setMode('pan');renderExportPreview();previous?.close?.();showToast(tr('imageReady'),{tone:'success'});announce(`${tr('imageReady')}. ${width} × ${height} px`);}catch(error){bitmap?.close?.();if(generation!==state.generation)return;const key=error.message==='limits'?'imageTooBig':error instanceof RangeError?'memoryFailed':'decodeFailed';state.status=state.image?'ready':'error';setStatus(tr(key)+(state.image?' '+tr('previousMaintained'):''),'danger');text('#imageStatus',tr(key));showToast(tr(key),{tone:'warning'});}}
+      async function loadViaImageElement(file){const url=URL.createObjectURL(file);try{const image=new Image();image.decoding='async';image.src=url;await image.decode();return image;}finally{URL.revokeObjectURL(url);}}
+      function pointFromEvent(event){const r=canvas.getBoundingClientRect();return{x:event.clientX-r.left,y:event.clientY-r.top};}
+      function nearestHandle(points,at,radius=15){let best=-1,dist=radius;points.forEach((p,i)=>{const screen=toCanvas(p),d=Math.hypot(screen.x-at.x,screen.y-at.y);if(d<dist){dist=d;best=i;}});return best;}
+      function setMagnifier(screen,point,pointerType){state.magnifier=pointerType==='touch'&&point?{screen:{...screen},point:{...point}}:null;}
+      function clearMagnifier(){if(!state.magnifier)return;state.magnifier=null;draw();}
+      function cancelPointerForGesture(){const ptr=state.pointer;if(!ptr)return;const m=ptr.measurementId?state.measurements.find(x=>x.id===ptr.measurementId):null;if(ptr.kind==='editMeasurement'&&m)m.points=copyPointArray(ptr.base);else if(ptr.kind==='editLabel'&&m)m.labelOffset={...ptr.baseOffset};else if(ptr.kind==='calibration'&&ptr.hit>=0){state.calibrationDraft=copyPointArray(ptr.base);writeCalibrationFields(state.calibrationDraft);if(ptr.historyBefore?.calibration)state.calibration=cloneCalibration(ptr.historyBefore.calibration);}else if(isMeasurementMode(ptr.kind)&&ptr.hit>=0)state.draft.points=copyPointArray(ptr.base);state.pointer=null;state.previewPoint=null;state.magnifier=null;canvas.classList.remove('is-grabbing');updateUi();draw();}
+      function beginPinchGesture(){if(state.activePointers.size<2)return;cancelPointerForGesture();const entries=[...state.activePointers.entries()].slice(0,2),[aId,a]=entries[0],[bId,b]=entries[1],distance=Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),midpoint={x:(a.x+b.x)/2,y:(a.y+b.y)/2};for(const id of state.activePointers.keys())state.suppressedPointers.add(id);state.gesture={ids:[aId,bId],startDistance:distance,startScale:state.view.scale,anchor:toImage(midpoint,true)};state.previewPoint=null;state.magnifier=null;draw();}
+      function updatePinchGesture(){const g=state.gesture;if(!g)return false;const a=state.activePointers.get(g.ids[0]),b=state.activePointers.get(g.ids[1]);if(!a||!b)return false;const distance=Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),midpoint={x:(a.x+b.x)/2,y:(a.y+b.y)/2},newScale=clampZoom(g.startScale*(distance/g.startDistance));state.view.scale=newScale;state.view.offsetX=midpoint.x-g.anchor.x*newScale;state.view.offsetY=midpoint.y-g.anchor.y*newScale;draw();updateUi();return true;}
+      function releaseTouchPointer(event){state.activePointers.delete(event.pointerId);state.suppressedPointers.delete(event.pointerId);if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);}
+      function updateCalibrationPoints(points,commitExisting=false){state.calibrationDraft=copyPointArray(points);writeCalibrationFields(points);state.dirty=true;text('#calibrationError','');if(commitExisting&&state.calibration&&points.length===2){const next=validateCalibration(points,state.calibration.knownLength,state.calibration.unit);if(!next.error){next.displayUnit=state.calibration.displayUnit||state.calibration.unit;state.calibration=next;setStatus(next.warning?tr(next.warning):tr('scaleChanged'),next.warning?'default':'success');}}updateUi();draw();}
+      function updateDraftPoint(index,point){if(index<0||index>=state.draft.points.length)return;state.draft.points[index]={...point};showMeasurementError('');state.dirty=true;updateUi();draw();}
+      function addDraftPoint(point){if(!isMeasurementMode(state.mode)||!isValidCoord(point))return;if(state.draft.type!==state.mode)state.draft={type:state.mode,points:[]};if(state.draft.points.length>=maxPoints(state.mode))return;state.draft.points.push({...point});state.previewPoint=null;state.dirty=true;showMeasurementError('');updateUi();draw();}
+      function coordinatePoint(xId,yId){const x=Number($(xId)?.value),y=Number($(yId)?.value);if(!state.image||!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>state.width||y>state.height)return null;return{x,y};}
+      function addDraftPointFromInputs(){if(!state.image||!isMeasurementMode(state.mode))return;const point=coordinatePoint('#draftPointX','#draftPointY');if(!point){text('#keyboardPointError',tr('pointOutOfRange'));announce(tr('pointOutOfRange'));return;}text('#keyboardPointError','');addDraftPoint(point);$('#draftPointX').value='';$('#draftPointY').value='';announce(tr('pointAdded'));requestAnimationFrame(()=>{if(state.draft.points.length>=maxPoints(state.mode))$('#finishMeasurement')?.focus?.();else $('#draftPointX')?.focus?.();});}
+      function applySelectedPointCoordinates(){const m=selectedMeasurement(),index=state.selectedPointIndex;if(!m||!Number.isInteger(index)||!m.points[index])return;const point=coordinatePoint('#selectedPointX','#selectedPointY');if(!point){text('#selectedPointError',tr('pointOutOfRange'));announce(tr('pointOutOfRange'));return;}const before=snapshotState(),original={...m.points[index]};m.points[index]=point;const result=measurementResult(m.type,m.points,state.calibration);if(result.error){m.points[index]=original;text('#selectedPointError',tr(result.error));announce(tr(result.error));updateUi();draw();return;}m.updatedAt=new Date().toISOString();text('#selectedPointError','');commitHistory(before);showToast(tr('pointPositionApplied'),{tone:'success'});updateUi();draw();}
+      function pointerDown(event){
+        if(!state.image||(event.button!==0&&event.pointerType==='mouse'))return;const at=pointFromEvent(event),point=toImage(at);if(event.pointerType==='touch'){event.preventDefault?.();state.activePointers.set(event.pointerId,at);canvas.setPointerCapture(event.pointerId);if(state.activePointers.size>=2){beginPinchGesture();return;}if(state.suppressedPointers.has(event.pointerId))return;}if(state.pointer)return;if(state.mode!=='pan'&&!isValidCoord(point))return;
+        const handleRadius=event.pointerType==='touch'?24:15;
+        if(state.mode==='pan'){
+          const selected=selectedMeasurement();if(selected){const handle=nearestHandle(selected.points,at,handleRadius);if(handle>=0){state.selectedPointIndex=handle;state.pointer={id:event.pointerId,pointerType:event.pointerType,kind:'editMeasurement',measurementId:selected.id,origin:at,last:at,hit:handle,base:copyPointArray(selected.points),historyBefore:snapshotState(),moved:false};if(event.pointerType!=='touch')canvas.setPointerCapture(event.pointerId);setMagnifier(at,selected.points[handle],event.pointerType);updateUi();draw();return;}}
+          const labelId=labelHitAt(at,event.pointerType==='touch'?12:3);if(labelId){if(state.selectedMeasurementId!==labelId)selectMeasurement(labelId,null,{switchMode:false});const measurement=selectedMeasurement();state.pointer={id:event.pointerId,pointerType:event.pointerType,kind:'editLabel',measurementId:labelId,origin:at,last:at,baseOffset:{...(measurement?.labelOffset||{x:0,y:0})},historyBefore:snapshotState(),moved:false};if(event.pointerType!=='touch')canvas.setPointerCapture(event.pointerId);return;}
+          const hitId=measurementHitAt(at,event.pointerType==='touch'?22:12);if(hitId){selectMeasurement(hitId,null,{switchMode:false});state.pointer={id:event.pointerId,pointerType:event.pointerType,kind:'selectShape',measurementId:hitId,origin:at,last:at,moved:false};if(event.pointerType!=='touch')canvas.setPointerCapture(event.pointerId);return;}
+          state.pointer={id:event.pointerId,pointerType:event.pointerType,kind:'pan',origin:at,last:at,point,moved:false};if(event.pointerType!=='touch')canvas.setPointerCapture(event.pointerId);canvas.classList.add('is-grabbing');return;
+        }
+        let hit=-1;if(state.mode==='calibration')hit=nearestHandle(state.calibrationDraft,at,handleRadius);else if(isMeasurementMode(state.mode))hit=nearestHandle(state.draft.points,at,handleRadius);state.pointer={id:event.pointerId,pointerType:event.pointerType,kind:state.mode,origin:at,last:at,point,hit,base:state.mode==='calibration'?copyPointArray(state.calibrationDraft):isMeasurementMode(state.mode)?copyPointArray(state.draft.points):[],historyBefore:state.mode==='calibration'?snapshotState():null,moved:false};if(event.pointerType!=='touch')canvas.setPointerCapture(event.pointerId);if(hit>=0){const source=state.mode==='calibration'?state.calibrationDraft:state.draft.points;setMagnifier(at,source[hit],event.pointerType);draw();}
+      }
+      function pointerMove(event){const at=pointFromEvent(event);if(event.pointerType==='touch'){if(state.activePointers.has(event.pointerId))state.activePointers.set(event.pointerId,at);if(state.gesture){event.preventDefault?.();updatePinchGesture();return;}if(state.suppressedPointers.has(event.pointerId))return;}const hover=toImage(at,true),ptr=state.pointer;if(!ptr){if(state.image&&isMeasurementMode(state.mode)&&event.pointerType!=='touch'){state.previewPoint=hover;draw();}return;}if(ptr.id!==event.pointerId)return;if(Math.hypot(at.x-ptr.origin.x,at.y-ptr.origin.y)>3)ptr.moved=true;
+        if(ptr.kind==='pan'){state.view.offsetX+=at.x-ptr.last.x;state.view.offsetY+=at.y-ptr.last.y;ptr.last=at;draw();return;}
+        if(ptr.kind==='selectShape')return;
+        if(ptr.kind==='editMeasurement'){const m=state.measurements.find(x=>x.id===ptr.measurementId);if(!m)return;m.points[ptr.hit]={...hover};m.updatedAt=new Date().toISOString();state.selectedPointIndex=ptr.hit;state.dirty=true;setMagnifier(at,hover,ptr.pointerType);updateUi();draw();return;}
+        if(ptr.kind==='editLabel'){const m=state.measurements.find(x=>x.id===ptr.measurementId);if(!m)return;m.labelOffset={x:ptr.baseOffset.x+(at.x-ptr.origin.x)/state.view.scale,y:ptr.baseOffset.y+(at.y-ptr.origin.y)/state.view.scale};m.updatedAt=new Date().toISOString();state.dirty=true;draw();return;}
+        if(ptr.hit>=0){setMagnifier(at,hover,ptr.pointerType);if(ptr.kind==='calibration'){const updated=copyPointArray(ptr.base);updated[ptr.hit]=hover;if(state.calibration&&updated.length===2&&lengthPx(updated[0],updated[1])<8)return;updateCalibrationPoints(updated,true);}else updateDraftPoint(ptr.hit,hover);return;}state.previewPoint=event.pointerType==='touch'?null:hover;draw();}
+      function pointerUp(event,cancel=false){
+        if(event.pointerType==='touch'&&state.activePointers.has(event.pointerId)){const inGesture=Boolean(state.gesture?.ids.includes(event.pointerId));if(inGesture||state.suppressedPointers.has(event.pointerId)){releaseTouchPointer(event);state.magnifier=null;if(state.activePointers.size>=2)beginPinchGesture();else state.gesture=null;draw();updateUi();return;}}
+        const ptr=state.pointer;if(!ptr||ptr.id!==event.pointerId){if(event.pointerType==='touch')releaseTouchPointer(event);return;}state.pointer=null;state.magnifier=null;canvas.classList.remove('is-grabbing');if(event.pointerType!=='touch'&&canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
+        if(ptr.kind==='pan'||ptr.kind==='selectShape'){if(event.pointerType==='touch')releaseTouchPointer(event);draw();return;}
+        if(ptr.kind==='editMeasurement'){const m=state.measurements.find(x=>x.id===ptr.measurementId);if(!m){if(event.pointerType==='touch')releaseTouchPointer(event);return;}if(cancel){m.points=copyPointArray(ptr.base);updateUi();draw();if(event.pointerType==='touch')releaseTouchPointer(event);return;}const result=measurementResult(m.type,m.points,state.calibration);if(result.error){m.points=copyPointArray(ptr.base);showToast(tr(result.error),{tone:'warning'});updateUi();draw();if(event.pointerType==='touch')releaseTouchPointer(event);return;}if(ptr.moved)commitHistory(ptr.historyBefore);updateUi();draw();if(event.pointerType==='touch')releaseTouchPointer(event);return;}
+        if(ptr.kind==='editLabel'){const m=state.measurements.find(x=>x.id===ptr.measurementId);if(!m){if(event.pointerType==='touch')releaseTouchPointer(event);return;}if(cancel){m.labelOffset={...ptr.baseOffset};draw();if(event.pointerType==='touch')releaseTouchPointer(event);return;}if(ptr.moved){commitHistory(ptr.historyBefore);showToast(tr('annotationMoved'));}updateUi();draw();if(event.pointerType==='touch')releaseTouchPointer(event);return;}
+        if(cancel){if(ptr.hit>=0){if(ptr.kind==='calibration'){state.calibrationDraft=copyPointArray(ptr.base);writeCalibrationFields(state.calibrationDraft);if(ptr.historyBefore)restoreSnapshot(ptr.historyBefore);}else if(isMeasurementMode(ptr.kind)){state.draft.points=ptr.base;updateUi();draw();}}if(event.pointerType==='touch')releaseTouchPointer(event);return;}
+        const end=toImage(pointFromEvent(event),true);if(ptr.hit>=0){if(ptr.kind==='calibration'){const updated=copyPointArray(ptr.base);updated[ptr.hit]=end;if(state.calibration&&updated.length===2&&lengthPx(updated[0],updated[1])<8){state.calibrationDraft=copyPointArray(ptr.base);writeCalibrationFields(state.calibrationDraft);if(ptr.historyBefore)restoreSnapshot(ptr.historyBefore);text('#calibrationError',tr('calTooShort'));if(event.pointerType==='touch')releaseTouchPointer(event);return;}updateCalibrationPoints(updated,true);if(ptr.moved&&ptr.historyBefore)commitHistory(ptr.historyBefore);}else updateDraftPoint(ptr.hit,end);if(event.pointerType==='touch')releaseTouchPointer(event);return;}
+        if(ptr.kind==='calibration'){let next;if(ptr.pointerType==='touch'){if(!ptr.moved)next=ptr.base.length===1?[ptr.base[0],end]:[end];else next=ptr.base;}else if(ptr.moved&&ptr.base.length===0)next=[ptr.point,end];else if(ptr.base.length===1)next=[ptr.base[0],end];else next=[end];updateCalibrationPoints(next);if(event.pointerType==='touch')releaseTouchPointer(event);return;}
+        if(isMeasurementMode(ptr.kind)){if(ptr.pointerType!=='touch'&&ptr.moved&&['distance','circle'].includes(ptr.kind)&&ptr.base.length===0&&lengthPx(ptr.point,end)>1){state.draft.points=[ptr.point,end];state.previewPoint=null;state.dirty=true;updateUi();draw();}else if(!ptr.moved)addDraftPoint(end);}if(event.pointerType==='touch')releaseTouchPointer(event);
+      }
+      function applyCalibration(){if(!state.image)return;const points=readCalibrationFields();if(!points){text('#calibrationError',tr('calBadCoords'));return;}const raw=$('#knownLength').value,length=raw.trim()===''?NaN:Number(raw),cal=validateCalibration(points,length,$('#calibrationUnit').value);if(cal.error){text('#calibrationError',tr(cal.error));return;}const before=snapshotState();cal.displayUnit=state.calibration?.displayUnit||cal.unit;state.calibration=cal;state.calibrationDraft=copyPointArray(points);state.dirty=true;commitHistory(before);setStatus(cal.warning?tr(cal.warning):tr('calApplied'),cal.warning?'default':'success');text('#calibrationError',cal.warning?tr(cal.warning):'');announce(cal.warning?tr(cal.warning):tr('calApplied'));updateUi();draw();}
+      function finishMeasurement(){if(!state.draft.type)return;const result=measurementResult(state.draft.type,state.draft.points,state.calibration);if(result.error){showMeasurementError(tr(result.error));updateUi();return;}const before=snapshotState(),id=`M${String(state.nextMeasurementId++).padStart(3,'0')}`,sequence=state.measurements.filter(m=>m.type===state.draft.type).length+1,now=new Date().toISOString();state.measurements.push({id,type:state.draft.type,sequence,name:null,points:copyPointArray(state.draft.points),annotationVisible:true,labelOffset:{x:0,y:0},createdAt:now,updatedAt:now});state.selectedMeasurementId=id;state.selectedPointIndex=null;state.draft={type:state.mode,points:[]};state.previewPoint=null;state.dirty=true;commitHistory(before);showMeasurementError('');showToast(`${tr('measurementAdded')} ${id}`,{tone:'success'});announce(`${tr('measurementAdded')} ${id}. ${measurementPrimaryText(result)}`);updateUi();draw();}
+      function undoDraftPoint(){if(!state.draft.points.length)return;state.draft.points.pop();state.previewPoint=null;showMeasurementError('');showToast(tr('draftPointUndone'));updateUi();draw();}
+      function cancelDraft(){if(!state.draft.points.length)return;clearDraft(true);updateUi();draw();}
+      function deleteSelectedPoint(){const m=selectedMeasurement();if(!m||m.type!=='count'||!Number.isInteger(state.selectedPointIndex)||m.points.length<=1)return;const before=snapshotState();m.points.splice(state.selectedPointIndex,1);state.selectedPointIndex=Math.min(state.selectedPointIndex,m.points.length-1);m.updatedAt=new Date().toISOString();commitHistory(before);showToast(tr('pointDeleted'),{actionLabel:tr('undoLabel'),onAction:()=>undoHistory({toast:false})});updateUi();draw();}
+      function deleteSelectedMeasurement(){const index=state.measurements.findIndex(m=>m.id===state.selectedMeasurementId);if(index<0)return;const before=snapshotState();state.measurements.splice(index,1);state.selectedMeasurementId=null;state.selectedPointIndex=null;commitHistory(before);showToast(tr('measurementDeleted'),{actionLabel:tr('undoLabel'),onAction:()=>undoHistory({toast:false})});updateUi();draw();}
+      async function clearMeasurements(){if(!state.measurements.length)return;if(!(await AppConfirm.ask({title:tr('clearTitle'),message:tr('clearMessage'),confirmLabel:tr('clearConfirm'),cancelLabel:tr('cancel'),tone:'danger'})))return;const before=snapshotState();state.measurements=[];state.selectedMeasurementId=null;state.selectedPointIndex=null;commitHistory(before);showToast(tr('measurementsCleared'),{actionLabel:tr('undoLabel'),onAction:()=>undoHistory({toast:false})});updateUi();draw();}
+      function nudgeSelectedPoint(dx,dy){const m=selectedMeasurement();if(!m||!Number.isInteger(state.selectedPointIndex)||!m.points[state.selectedPointIndex])return false;const before=snapshotState(),p=m.points[state.selectedPointIndex],next={x:Math.max(0,Math.min(state.width,p.x+dx)),y:Math.max(0,Math.min(state.height,p.y+dy))};m.points[state.selectedPointIndex]=next;const result=measurementResult(m.type,m.points,state.calibration);if(result.error){restoreSnapshot(before);return false;}m.updatedAt=new Date().toISOString();commitHistory(before);draw();return true;}
+
+
+      $('#savePngButton').addEventListener('click',()=>void saveAnnotatedPng());
+      $('#saveCsvButton').addEventListener('click',saveCsv);
+      $('#saveProjectButton').addEventListener('click',()=>void saveProjectZip());
+      $('#openProjectButton').addEventListener('click',()=>$('#projectFile').click());
+      $('#openProjectSaveButton').addEventListener('click',()=>$('#projectFile').click());
+      $('#projectFile').addEventListener('change',event=>{const file=event.target.files[0];event.target.value='';void loadProjectFile(file);});
+      for(const id of ['outputResolution','outputColor','outputWeight','outputFont','outputCalibration','outputShowId','outputShowName','outputShowValue','outputWhiteBackground'])$('#'+id).addEventListener('change',()=>{readOutputSettings();if(state.image)state.dirty=true;updateUi();});
+      $('#outputFilename').addEventListener('change',event=>{event.target.value=safeBaseName(event.target.value);});
+      window.addEventListener('beforeunload',event=>{if(!state.dirty)return;event.preventDefault();event.returnValue='';});
+
+
+      $('#languageButton').addEventListener('click',()=>{language=language==='ja'?'en':'ja';writeStorage('image-measurement-language',language);applyLanguage();});
+      $('#helpButton').addEventListener('click',()=>$('#helpDialog').showModal());$('#closeHelpButton').addEventListener('click',()=>$('#helpDialog').close());$('#helpDialog').addEventListener('click',event=>{const rect=event.currentTarget.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)event.currentTarget.close();});
+      $('#chooseImageButton').addEventListener('click',()=>$('#imageFile').click());$('#emptyChooseButton').addEventListener('click',()=>$('#imageFile').click());$('#imageFile').addEventListener('change',event=>{const file=event.target.files[0];event.target.value='';void openImage(file);});
+      let dragDepth=0;viewport.addEventListener('dragenter',e=>{if(!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;e.preventDefault();dragDepth++;viewport.classList.add('is-drop-target');});viewport.addEventListener('dragover',e=>{if(Array.from(e.dataTransfer?.types||[]).includes('Files'))e.preventDefault();});viewport.addEventListener('dragleave',()=>{dragDepth=Math.max(0,dragDepth-1);if(dragDepth===0)viewport.classList.remove('is-drop-target');});viewport.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;viewport.classList.remove('is-drop-target');const file=[...(e.dataTransfer?.files||[])][0];if(file)void openImage(file);});document.addEventListener('paste',event=>{if(event.target?.closest?.('input,textarea,[contenteditable="true"]'))return;const item=[...(event.clipboardData?.items||[])].find(x=>x.kind==='file'&&x.type.startsWith('image/'));if(item){event.preventDefault();void openImage(item.getAsFile());}});
+      for(const mode of ['pan','calibration',...measurementTypes]){$('#mode'+mode[0].toUpperCase()+mode.slice(1)).addEventListener('click',()=>setMode(mode));}
+      $$('[data-measure-select]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.measureSelect,{page:'measurementPage'})));
+      $('#zoomOut').addEventListener('click',()=>changeZoom(1/1.25));$('#zoomIn').addEventListener('click',()=>changeZoom(1.25));$('#zoomFit').addEventListener('click',fitView);$('#zoomActual').addEventListener('click',()=>{if(!state.image)return;changeZoom(1/state.view.scale);});canvas.addEventListener('wheel',event=>{if(!state.image)return;event.preventDefault();changeZoom(Math.exp(-Math.max(-180,Math.min(180,event.deltaY))*.002),pointFromEvent(event));},{passive:false});
+      canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',e=>pointerUp(e));canvas.addEventListener('pointercancel',e=>pointerUp(e,true));canvas.addEventListener('pointerleave',()=>{if(!state.pointer){state.previewPoint=null;draw();}});canvas.addEventListener('keydown',event=>{if(event.key==='Escape'&&state.draft.points.length){event.preventDefault();cancelDraft();}else if(event.key==='Escape'&&state.selectedMeasurementId){event.preventDefault();clearSelection();}else if(event.key==='Enter'&&state.draft.points.length){event.preventDefault();finishMeasurement();}});
+      $('#applyCalibration').addEventListener('click',applyCalibration);$('#removeCalibration').addEventListener('click',async()=>{if(!state.calibration)return;if(!(await AppConfirm.ask({title:tr('scaleRemovedTitle'),message:tr('scaleRemovedMessage'),confirmLabel:tr('remove'),cancelLabel:tr('cancel')})))return;const before=snapshotState();state.calibration=null;state.dirty=true;commitHistory(before);updateUi();draw();showToast(tr('calRemoved'));});
+      $('#displayUnit').addEventListener('change',event=>{if(!state.calibration||!Object.hasOwn(unitToMm,event.target.value))return;const next=event.target.value,current=state.calibration.displayUnit||state.calibration.unit;if(next===current)return;const before=snapshotState();state.calibration.displayUnit=next;commitHistory(before);updateUi();draw();});
+      $('#undoDraftPoint').addEventListener('click',undoDraftPoint);$('#finishMeasurement').addEventListener('click',finishMeasurement);$('#cancelMeasurement').addEventListener('click',cancelDraft);$('#mobileUndoDraftPoint').addEventListener('click',undoDraftPoint);$('#mobileFinishMeasurement').addEventListener('click',finishMeasurement);$('#mobileCancelMeasurement').addEventListener('click',cancelDraft);
+      $('#undoAction').addEventListener('click',()=>undoHistory());$('#redoAction').addEventListener('click',redoHistory);
+      $('#addDraftPointButton').addEventListener('click',addDraftPointFromInputs);$('#draftPointY').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();addDraftPointFromInputs();}});$('#applySelectedPoint').addEventListener('click',applySelectedPointCoordinates);$('#selectedPointY').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();applySelectedPointCoordinates();}});
+      $('#measurementName').addEventListener('change',event=>{const m=selectedMeasurement();if(!m)return;const next=event.target.value.trim(),current=m.name||'';if(next===current)return;const before=snapshotState();m.name=next||null;m.updatedAt=new Date().toISOString();commitHistory(before);showToast(tr('nameChanged'));updateUi();draw();});
+      $('#annotationVisible').addEventListener('change',event=>{const m=selectedMeasurement();if(!m)return;const before=snapshotState();m.annotationVisible=event.target.checked;m.updatedAt=new Date().toISOString();commitHistory(before);updateUi();draw();});
+      $('#deletePointButton').addEventListener('click',deleteSelectedPoint);$('#deleteMeasurementButton').addEventListener('click',deleteSelectedMeasurement);$('#clearMeasurementsButton').addEventListener('click',()=>void clearMeasurements());
+      document.addEventListener('keydown',event=>{const editing=event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement||event.target instanceof HTMLSelectElement||event.target?.isContentEditable;if(!editing&&(event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();if(event.shiftKey)redoHistory();else undoHistory();return;}if(!editing&&(event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();redoHistory();return;}if(editing)return;if(event.key==='Delete'||event.key==='Backspace'){if(state.selectedMeasurementId){event.preventDefault();if(selectedMeasurement()?.type==='count'&&Number.isInteger(state.selectedPointIndex)&&selectedMeasurement().points.length>1)deleteSelectedPoint();else deleteSelectedMeasurement();}return;}if(Number.isInteger(state.selectedPointIndex)&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){const step=event.shiftKey?10:1,dx=event.key==='ArrowLeft'?-step:event.key==='ArrowRight'?step:0,dy=event.key==='ArrowUp'?-step:event.key==='ArrowDown'?step:0;event.preventDefault();nudgeSelectedPoint(dx,dy);}});
+      $$('[data-mobile-page-target]').forEach(button=>button.addEventListener('click',()=>{const page=button.dataset.mobilePageTarget;if(!state.image){showPage(page);return;}if(page==='calibrationPage')setMode('calibration',{page});else if(page==='measurementPage')setMode(state.lastMeasureType||'distance',{page});else{setMode('pan',{page});showPage(page);}}));
+      document.body.classList.add('has-mobile-page-tabs');
+      window.addEventListener('orientationchange',()=>requestAnimationFrame(sizeCanvas));window.visualViewport?.addEventListener?.('resize',()=>requestAnimationFrame(sizeCanvas));
+      $('#versionBadge').textContent=`v${APP_CONFIG.version}`;$('#buildVersion').textContent=APP_CONFIG.version;$('#builtAt').textContent=BUILD_MANIFEST.generatedAtUtc||'—';$('#dependencyCount').textContent=String(BUILD_MANIFEST.dependencies?.length||0);new ResizeObserver(sizeCanvas).observe(viewport);applyLanguage();sizeCanvas();
+      applyLanguage();sizeCanvas();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "$schema": "./schemas/app-config.schema.json",
+  "name": "Image Measurement",
+  "nameJa": "画像寸法計測",
+  "slug": "image-measurement",
+  "version": "1.0.0",
+  "description": "Calibrate an image and manually measure distance, paths, angles, circles, areas, and counts in your browser.",
+  "descriptionJa": "画像を校正し、距離・折れ線・角度・円・面積・個数をブラウザ内で手動測定します。",
+  "defaultLanguage": "auto",
+  "repository": {
+    "owner": "ttomohisa",
+    "name": "htmlapps-image-measurement"
+  },
+  "build": {
+    "output": "dist/index.html",
+    "blockRuntimeNetwork": true,
+    "selfExtract": {
+      "enabled": true,
+      "output": "dist/index.self-extract.html"
+    },
+    "sizeBudget": {
+      "readableWarningMb": 25,
+      "selfExtractWarningMb": 12
+    }
+  }
+}
