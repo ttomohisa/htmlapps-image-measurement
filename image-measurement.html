@@ -629,6 +629,71 @@
     }
     @media (max-width:600px) { .im-divider { display:none; } }
     /* APP:CSS:END */
+
+    /* Browser Kitty header controls. Keep the touch targets on both layouts. */
+    [data-bk-actions] {
+      --bk-control-color: #666963;
+      --bk-control-hover: #20211f;
+      justify-content: flex-end;
+      align-items: center;
+      column-gap: 16px;
+    }
+    [data-bk-actions] > button[data-bk-action] {
+      box-sizing: border-box;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      box-shadow: none;
+      color: var(--bk-control-color);
+      font: 750 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: normal;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    [data-bk-actions] > [data-bk-action="help"] svg {
+      display: block;
+      width: 20px;
+      height: 20px;
+    }
+    [data-bk-actions] > button[data-bk-action]:hover {
+      color: var(--bk-control-hover);
+      background: transparent;
+      box-shadow: none;
+    }
+    [data-bk-actions] > button[data-bk-action]:active { transform: none; opacity: .65; }
+    [data-bk-actions] > button[data-bk-action]:focus:not(:focus-visible) { outline: none; }
+    [data-bk-actions] > button[data-bk-action]:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -3px;
+    }
+    @media (max-width: 680px), (pointer: coarse) {
+      [data-bk-actions] { column-gap: 8px; }
+    }
+    @media (max-width: 440px) {
+      header .brand-name {
+        display: block;
+        font-size: 14px;
+        line-height: 1.2;
+        white-space: normal;
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+      }
+      header .brand-name > :is(#brandName, .brand-title, [data-i18n="appName"]) {
+        display: inline;
+        white-space: normal;
+      }
+    }
   </style>
 </head>
 <body>
@@ -643,9 +708,9 @@
           <p class="brand-meta" data-i18n="brandMeta">画像を校正して、長さ・角度・面積を測定</p>
         </div>
       </div>
-      <div class="header-actions">
-        <button class="language-button" id="languageButton" type="button" aria-label="Switch language">EN</button>
-        <button class="icon-button header-icon-button" id="helpButton" type="button" data-i18n-title="helpTitle" data-i18n-aria-label="helpTitle" title="使い方と注意事項" aria-label="使い方と注意事項">
+      <div class="header-actions" data-bk-actions>
+        <button class="language-button" id="languageButton" type="button" aria-label="英語に切り替え" title="英語に切り替え" data-bk-action="language">EN</button>
+        <button class="icon-button header-icon-button" id="helpButton" type="button" data-i18n-title="helpTitle" data-i18n-aria-label="helpTitle" title="使い方と注意事項" aria-label="使い方と注意事項" data-bk-action="help" aria-haspopup="dialog" aria-controls="helpDialog">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.35 2.35 0 1 1 3.72 1.9c-.92.67-1.52 1.12-1.52 2.1"/><path d="M12 17h.01"/></svg>
         </button>
       </div>
@@ -903,7 +968,7 @@
     </div>
   </dialog>
 
-  <dialog id="helpDialog" aria-labelledby="helpTitle">
+  <dialog id="helpDialog" aria-labelledby="helpTitle" data-bk-panel="help">
     <div class="dialog-header">
       <h2 id="helpTitle" data-i18n="helpTitle">使い方と注意事項</h2>
       <button class="icon-button" id="closeHelpButton" type="button" data-i18n-title="close" data-i18n-aria-label="close" title="閉じる" aria-label="閉じる">
@@ -958,7 +1023,7 @@
       'use strict';
 
       const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Image Measurement","nameJa":"画像寸法計測","slug":"image-measurement","version":"1.0.0","description":"Calibrate an image and manually measure distance, paths, angles, circles, areas, and counts in your browser.","descriptionJa":"画像を校正し、距離・折れ線・角度・円・面積・個数をブラウザ内で手動測定します。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-image-measurement"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":25,"selfExtractWarningMb":12}}};
-      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-09-25T02:12:16.5869661Z","app":{"name":"Image Measurement","slug":"image-measurement","version":"1.0.0"},"dependencies":[]};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.3","generatedAtUtc":"2026-12-24T22:48:24.6883505Z","app":{"name":"Image Measurement","slug":"image-measurement","version":"1.0.0"},"dependencies":[]};
       // Asset payloads are Base64 exactly once. The JSON bundle itself is embedded directly.
       const assetBundle = {"schemaVersion":2,"dependencies":{}};
       const blobUrls = new Set();
@@ -1209,7 +1274,7 @@
       function minimumPoints(type){return type==='angle'?3:type==='area'?3:type==='polyline'?2:type==='count'?1:2;}
       function maxPoints(type){return['distance','circle'].includes(type)?2:type==='angle'?3:Infinity;}
       function defaultMeasurementName(type,sequence=null){const n=sequence??(state.measurements.filter(m=>m.type===type).length+1);return`${tr(type)} ${n}`;}
-      function applyLanguage(){document.documentElement.lang=language;$$('[data-i18n]').forEach(el=>el.textContent=tr(el.dataset.i18n));$$('[data-i18n-title]').forEach(el=>el.title=tr(el.dataset.i18nTitle));$$('[data-i18n-aria-label]').forEach(el=>el.setAttribute('aria-label',tr(el.dataset.i18nAriaLabel)));$('#languageButton').textContent=language==='ja'?'EN':'日本語';$('#languageButton').setAttribute('aria-label',language==='ja'?'英語に切り替え':'Switch to Japanese');document.title=language==='ja'?APP_CONFIG.nameJa:APP_CONFIG.name;text('#brandName',language==='ja'?APP_CONFIG.nameJa:APP_CONFIG.name);text('#footerName',language==='ja'?APP_CONFIG.nameJa:APP_CONFIG.name);updateUi();draw();}
+      function applyLanguage(){document.documentElement.lang=language;$$('[data-i18n]').forEach(el=>el.textContent=tr(el.dataset.i18n));$$('[data-i18n-title]').forEach(el=>el.title=tr(el.dataset.i18nTitle));$$('[data-i18n-aria-label]').forEach(el=>el.setAttribute('aria-label',tr(el.dataset.i18nAriaLabel)));$('#languageButton').textContent=language==='ja'?'EN':'JA';$('#languageButton').setAttribute('aria-label',language==='ja'?'英語に切り替え':'Switch to Japanese');$('#languageButton').title = $('#languageButton').getAttribute('aria-label');document.title=language==='ja'?APP_CONFIG.nameJa:APP_CONFIG.name;text('#brandName',language==='ja'?APP_CONFIG.nameJa:APP_CONFIG.name);text('#footerName',language==='ja'?APP_CONFIG.nameJa:APP_CONFIG.name);updateUi();draw();}
       function showPage(id){$$('.im-mobile-page').forEach(el=>el.classList.toggle('is-mobile-active',el.id===id));$$('[data-mobile-page-target]').forEach(button=>{if(button.dataset.mobilePageTarget===id)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});}
       function clearDraft(showMessage=false){const had=state.draft.points.length>0;state.draft={type:isMeasurementMode(state.mode)?state.mode:null,points:[]};state.previewPoint=null;showMeasurementError('');if(showMessage&&had)showToast(tr('draftCancelled'));}
       function setMode(mode,{preserveDraft=false,page=null}={}){if(!state.image)return;if(!preserveDraft&&state.mode!==mode&&state.draft.points.length)clearDraft(false);state.mode=mode;if(isMeasurementMode(mode)){state.lastMeasureType=mode;if(state.draft.type!==mode)state.draft={type:mode,points:[]};}else if(mode!=='calibration'){state.previewPoint=null;}state.pointer=null;state.magnifier=null;canvas.dataset.mode=mode;for(const m of ['pan','calibration',...measurementTypes]){const el=$('#mode'+m[0].toUpperCase()+m.slice(1));if(el){el.classList.toggle('is-active',m===mode);el.setAttribute('aria-pressed',String(m===mode));}}$$('[data-measure-select]').forEach(el=>el.classList.toggle('is-active',el.dataset.measureSelect===mode));showPage(page||(mode==='calibration'?'calibrationPage':isMeasurementMode(mode)?'measurementPage':'imagePage'));text('#keyboardPointError','');updateUi();draw();announce(`${tr(mode)}. ${isMeasurementMode(mode)?tr(mode+'Hint'):mode==='calibration'?tr('calHint'):tr('panHint')}`);}

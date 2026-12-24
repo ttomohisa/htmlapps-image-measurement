@@ -50,6 +50,8 @@ The v1.0.0 app has no third-party runtime dependency in `dependencies.json`. The
 
 ## Usage
 
+Use **EN** or **JA** in the header to switch languages. Select the adjacent **?** to open Help and press Esc to close it.
+
 1. Add one PNG, JPEG, or WebP image by file picker, drag-and-drop, or clipboard paste.
 2. If you need real-world units, choose **Calibrate**, mark both ends of a known reference, enter its length and unit, then apply the scale. Calibration is optional; uncalibrated measurements use px / px².
 3. Choose **Distance**, **Path**, **Angle**, **Circle**, **Area**, or **Count** and place points on the image.
