@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version numbers follow Semantic Versioning.
 
+## Unreleased
+
+- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Add a version-only copy action with a manual fallback when clipboard access is denied.
+
 ## [1.0.0] - 2026-09-25
 
 ### Released
